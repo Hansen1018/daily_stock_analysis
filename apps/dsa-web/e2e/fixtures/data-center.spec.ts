@@ -139,8 +139,7 @@ test('short desktop rail keeps settings and controls reachable', async ({ page }
     .click();
   await expect(topbar.getByRole('button', { name: '切换界面语言', exact: true })).toBeVisible();
 
-  const sidebarToggle = topbar.getByRole('button', { name: '切换侧栏 ⌘B', exact: true });
-  await sidebarToggle.click();
+  await rail.getByRole('button', { name: '展开侧边栏', exact: true }).click();
   await expect(rail).toHaveClass(/w-\[240px\]/);
   await expect(rail.getByText('分析流程', { exact: true })).toBeVisible();
   await expect(settings).toBeInViewport();

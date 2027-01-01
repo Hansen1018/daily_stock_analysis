@@ -3060,53 +3060,6 @@ body {
   outline-offset: 2px;
 }
 
-.topbar-side-toggle {
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 6px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 6px;
-  background: transparent;
-  color: hsl(var(--muted-foreground));
-  font-size: 11px;
-  cursor: pointer;
-  transition:
-    background-color 0.12s ease,
-    color 0.12s ease;
-}
-
-.topbar-side-toggle:hover {
-  background: hsl(var(--hover));
-  color: hsl(var(--foreground));
-}
-
-.topbar-side-toggle:focus-visible {
-  outline: 2px solid hsl(var(--ring));
-  outline-offset: 2px;
-}
-
-.topbar-side-toggle svg {
-  width: 14px;
-  height: 14px;
-}
-
-.topbar-kbd {
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border: 1px solid hsl(var(--foreground) / 0.14);
-  border-radius: 4px;
-  background: hsl(var(--foreground) / 0.04);
-  color: hsl(var(--muted-foreground));
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  line-height: 1;
-  white-space: nowrap;
-}
-
 /* ---------- V2 sidebar (rail 60px / expanded 240px) ---------- */
 .dsa-side-header {
   align-items: center;

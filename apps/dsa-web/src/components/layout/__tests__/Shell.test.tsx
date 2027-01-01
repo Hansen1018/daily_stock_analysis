@@ -130,9 +130,11 @@ describe('Shell', () => {
     expect(aside.className).not.toContain('w-[240px]');
     expect(window.localStorage.getItem('dsa.sidebarExpanded')).toBe('false');
 
-    const topbarToggle = screen.getByRole('button', { name: '切换侧栏 ⌘B' });
-    expect(topbarToggle).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(topbarToggle);
+    expect(screen.queryByRole('button', { name: /切换侧栏/ })).not.toBeInTheDocument();
+    const expandToggle = screen.getByRole('button', { name: '展开侧边栏' });
+    expect(expandToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(expandToggle).toHaveAttribute('aria-controls', 'desktop-sidebar');
+    fireEvent.click(expandToggle);
 
     await waitFor(() => {
       expect(aside.className).toContain('w-[240px]');
@@ -146,7 +148,7 @@ describe('Shell', () => {
     });
     expect(window.localStorage.getItem('dsa.sidebarExpanded')).toBe('false');
 
-    fireEvent.click(topbarToggle);
+    fireEvent.click(screen.getByRole('button', { name: '展开侧边栏' }));
     await waitFor(() => expect(aside.className).toContain('w-[240px]'));
   });
 

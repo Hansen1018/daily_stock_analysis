@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useState } from 'react';
-import { Menu, PanelLeft, Search } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Drawer } from '../common/Drawer';
 import { SidebarNav } from './SidebarNav';
@@ -146,18 +146,6 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
                   aria-label={t('layout.openNav')}
                 >
                   <Menu className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleSidebar}
-                  className="topbar-side-toggle hidden lg:inline-flex"
-                  aria-label={t('layout.toggleSidebarShortcut')}
-                  aria-expanded={sidebarExpanded}
-                  aria-controls="desktop-sidebar"
-                >
-                  <PanelLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{t('layout.sidebarToggleLabel')}</span>
-                  <kbd className="topbar-kbd inline-flex">⌘B</kbd>
                 </button>
                 {currentRoute ? (
                   <span
