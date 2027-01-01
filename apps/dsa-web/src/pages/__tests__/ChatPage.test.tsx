@@ -1885,7 +1885,7 @@ describe('ChatPage', () => {
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
-  it('renders the Chat v2 empty state with quick prompts and collapses the session list to a 48px rail', async () => {
+  it('renders the Chat v2 empty state with quick prompts and a fixed session list header', async () => {
     render(
       <MemoryRouter initialEntries={['/chat']}>
         <ChatPage />
@@ -1908,21 +1908,18 @@ describe('ChatPage', () => {
     expect(historyTrigger).toHaveClass('md:hidden');
 
     const sessionList = screen.getByTestId('chat-session-list');
-    expect(sessionList).toHaveAttribute('data-collapsed', 'false');
     expect(sessionList.className).toContain('w-60');
-    expect(screen.getByRole('heading', { name: '历史对话' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '收起历史对话' }));
-    expect(sessionList).toHaveAttribute('data-collapsed', 'true');
-    expect(sessionList.className).toContain('w-12');
-    expect(sessionList.className).not.toContain('w-60');
-    expect(screen.queryByRole('heading', { name: '历史对话' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开启新对话' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '展开历史对话' }));
-    expect(sessionList).toHaveAttribute('data-collapsed', 'false');
-    expect(sessionList.className).toContain('w-60');
-    expect(screen.getByRole('heading', { name: '历史对话' })).toBeInTheDocument();
+    expect(sessionList).not.toHaveAttribute('data-collapsed');
+    const historyHeading = screen.getByRole('heading', { name: '历史对话' });
+    expect(historyHeading).toBeInTheDocument();
+    const newChatButton = screen.getByRole('button', { name: '开启新对话' });
+    expect(newChatButton).toHaveClass('h-8', 'w-8');
+    const headerRow = historyHeading.parentElement;
+    expect(headerRow).toContainElement(newChatButton);
+    expect(headerRow).toHaveClass('justify-between');
+    expect(newChatButton).toBe(headerRow?.lastElementChild);
+    expect(screen.queryByRole('button', { name: '收起历史对话' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '展开历史对话' })).not.toBeInTheDocument();
   });
 
   it('shows jump-to-bottom anchored inside the message region above the input area and reserves desktop top clearance', async () => {

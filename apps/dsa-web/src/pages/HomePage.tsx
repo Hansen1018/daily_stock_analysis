@@ -1,32 +1,13 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BarChart3,
-  History,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getParsedApiError, type ParsedApiError } from '../api/error';
 import { analysisApi, DuplicateTaskError } from '../api/analysis';
 import { historyApi } from '../api/history';
 import { agentApi, type SkillInfo } from '../api/agent';
 import { systemConfigApi } from '../api/systemConfig';
-import { ApiErrorAlert, Button, Drawer, InlineAlert } from '../components/common';
-import { Checkbox } from '../components/ui/checkbox';
 import { AnalysisFlowNav } from '../components/layout/AnalysisFlowNav';
-import { DashboardStateBlock } from '../components/dashboard';
-import { StockAutocomplete } from '../components/StockAutocomplete';
-import { StockHistoryTrendDrawer } from '../components/history';
-import { ReportMarkdownDrawer } from '../components/report/ReportMarkdownDrawer';
-import { MarketReviewReportView } from '../components/report/MarketReviewReportView';
-import { MarketReviewRegionSelector } from '../components/market-review/MarketReviewRegionSelector';
-import { ReportSummary } from '../components/report/ReportSummary';
-import { StrategyPickerMenu } from '../components/strategy';
-import { RunFlowPanel } from '../components/run-flow';
-import { TaskPanel } from '../components/tasks';
 import {
-  HomeStockWorkspace,
   type HomeWatchlistRow,
   type HomeWorkspaceTab,
   type WatchlistAnalyzeMode,
@@ -93,7 +74,12 @@ import {
   toStockBarItemFromHistoryItem,
   getTodayAnalysisItems,
 } from './home/homePageUtils';
-import { HomeEmptyState } from './home/HomeEmptyState';
+import { HomePageHeader } from './home/HomePageHeader';
+import { HomePageSidebar } from './home/HomePageSidebar';
+import { HomeDashboardContent } from './home/HomeDashboardContent';
+import { HomePageBanners } from './home/HomePageBanners';
+import { HomePageNotices } from './home/HomePageNotices';
+import { HomePageOverlays } from './home/HomePageOverlays';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -2359,73 +2345,32 @@ const HomePage: React.FC = () => {
     [marketReviewEntry, stockBarItems],
   );
 
-  const sidebarContent = useMemo(
-    () => (
-      <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
-        <TaskPanel
-          tasks={activeTasks}
-          onOpenRunFlow={openTaskRunFlow}
-          collapsed={isTaskPanelCollapsed}
-          onCollapsedChange={handleTaskPanelCollapsedChange}
-        />
-        <HomeStockWorkspace
-          activeTab={sidebarWorkspaceTab}
-          onTabChange={setSidebarWorkspaceTab}
-          watchlistRows={watchlistRows}
-          watchlistLoading={watchlistState.isLoading || !isStockIndexReady}
-          watchlistActioning={watchlistState.isActioning}
-          watchlistMessage={watchlistState.actionMessage}
-          onAddToWatchlist={watchlistState.addToWatchlist}
-          onRemoveFromWatchlist={watchlistState.removeFromWatchlist}
-          onRefreshWatchlist={handleRefreshWatchlist}
-          onAnalyzeWatchlist={handleAnalyzeWatchlist}
-          isBatchAnalyzing={isBatchAnalyzingWatchlist}
-          batchStatus={batchAnalyzeStatus}
-          todayItems={todayAnalysisItems}
-          isLoadingTodayItems={isLoadingTodayAnalysisItems}
-          todayLoadError={todayAnalysisLoadFailed}
-          watchlistAnalyzedTodayCount={watchlistAnalyzedTodayCount}
-          selectedStockCode={selectedReport?.meta.stockCode}
-          selectedAssetType={selectedReport?.meta.assetType ?? null}
-          selectedRecordId={selectedReport?.meta.id}
-          onHistoryItemClick={handleHistoryItemClick}
-          dailyHistoryDate={dailyHistoryDate}
-          onDailyHistoryDateChange={setDailyHistoryDate}
-          dailyHistoryScrollMemory={dailyHistoryScrollMemory}
-          marketReviewEntry={marketReviewEntry}
-          className="flex-1"
-        />
-      </div>
-    ),
-    [
-      activeTasks,
-      batchAnalyzeStatus,
-      dailyHistoryDate,
-      dailyHistoryScrollMemory,
-      handleAnalyzeWatchlist,
-      handleHistoryItemClick,
-      handleRefreshWatchlist,
-      handleTaskPanelCollapsedChange,
-      isBatchAnalyzingWatchlist,
-      isLoadingTodayAnalysisItems,
-      isStockIndexReady,
-      isTaskPanelCollapsed,
-      marketReviewEntry,
-      todayAnalysisLoadFailed,
-      openTaskRunFlow,
-      selectedReport?.meta.id,
-      selectedReport?.meta.assetType,
-      selectedReport?.meta.stockCode,
-      sidebarWorkspaceTab,
-      todayAnalysisItems,
-      watchlistAnalyzedTodayCount,
-      watchlistRows,
-      watchlistState.actionMessage,
-      watchlistState.addToWatchlist,
-      watchlistState.isActioning,
-      watchlistState.isLoading,
-      watchlistState.removeFromWatchlist,
-    ],
+  const sidebarContent = (
+    <HomePageSidebar
+      activeTasks={activeTasks}
+      openTaskRunFlow={openTaskRunFlow}
+      isTaskPanelCollapsed={isTaskPanelCollapsed}
+      handleTaskPanelCollapsedChange={handleTaskPanelCollapsedChange}
+      sidebarWorkspaceTab={sidebarWorkspaceTab}
+      setSidebarWorkspaceTab={setSidebarWorkspaceTab}
+      watchlistRows={watchlistRows}
+      watchlistState={watchlistState}
+      isStockIndexReady={isStockIndexReady}
+      handleRefreshWatchlist={handleRefreshWatchlist}
+      handleAnalyzeWatchlist={handleAnalyzeWatchlist}
+      isBatchAnalyzingWatchlist={isBatchAnalyzingWatchlist}
+      batchAnalyzeStatus={batchAnalyzeStatus}
+      todayAnalysisItems={todayAnalysisItems}
+      isLoadingTodayAnalysisItems={isLoadingTodayAnalysisItems}
+      todayAnalysisLoadFailed={todayAnalysisLoadFailed}
+      watchlistAnalyzedTodayCount={watchlistAnalyzedTodayCount}
+      selectedReport={selectedReport}
+      handleHistoryItemClick={handleHistoryItemClick}
+      dailyHistoryDate={dailyHistoryDate}
+      setDailyHistoryDate={setDailyHistoryDate}
+      dailyHistoryScrollMemory={dailyHistoryScrollMemory}
+      marketReviewEntry={marketReviewEntry}
+    />
   );
 
   return (
@@ -2436,175 +2381,48 @@ const HomePage: React.FC = () => {
       <div className="flex-1 flex flex-col min-h-0 min-w-0 max-w-full lg:max-w-7xl mx-auto w-full">
         <h1 className="sr-only">{t('layout.route.home.title')}</h1>
         <AnalysisFlowNav className="px-3 pt-3 md:px-4" />
-        <header className="relative z-30 flex min-w-0 flex-shrink-0 items-center overflow-visible px-3 py-3 md:px-4 md:py-4">
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 md:flex-row md:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="md:hidden -ml-1 inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-secondary-text transition-colors hover:bg-hover hover:text-foreground"
-                aria-label={t('home.historyButton')}
-              >
-                <History className="h-4 w-4" aria-hidden="true" />
-                <span aria-hidden="true">{t('home.historyButton')}</span>
-              </button>
-              <div className="relative min-w-0 flex-1">
-                <StockAutocomplete
-                  value={query}
-                  onChange={(nextQuery) => {
-                    cancelPendingDeepLink({ keepEmptyScopeLock: true });
-                    setQuery(nextQuery);
-                  }}
-                  onSubmit={(stockCode, stockName, selectionSource) => {
-                    handleSubmitAnalysis(stockCode, stockName, selectionSource);
-                  }}
-                  placeholder={t('home.placeholder')}
-                  disabled={isAnalyzing}
-                  className={localizedInputError ? 'border-danger/50' : undefined}
-                />
-              </div>
-              {analysisSkills.length > 0 ? (
-                <div ref={strategyMenuRef} className="relative flex-shrink-0">
-                  <button
-                    ref={strategyButtonRef}
-                    id="strategy-menu-button"
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={strategyMenuOpen}
-                    aria-controls={strategyMenuOpen ? 'strategy-menu' : undefined}
-                    onClick={handleStrategyButtonClick}
-                    onKeyDown={handleStrategyButtonKeyDown}
-                    disabled={isAnalyzing}
-                    className="home-surface-button flex h-10 max-w-[8.5rem] items-center gap-1.5 rounded-xl px-3 text-xs text-foreground disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-[11rem]"
-                  >
-                    <SlidersHorizontal className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
-                    <span className="truncate">{selectedStrategy?.name || t('home.strategy')}</span>
-                  </button>
-                  {strategyMenuOpen ? (
-                    <StrategyPickerMenu
-                      options={strategyOptions}
-                      selectedId={selectedStrategyId}
-                      language={uiLanguage}
-                      onSelect={selectStrategy}
-                      onClose={() => closeStrategyMenu(true)}
-                      onTabClose={() => {
-                        setStrategyMenuOpen(false);
-                        setStrategyInitialFocus(null);
-                      }}
-                      initialFocusTarget={strategyInitialFocus}
-                      menuId="strategy-menu"
-                      labelledBy="strategy-menu-button"
-                      className="absolute right-0 top-11 z-[120]"
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-              <MarketReviewRegionSelector
-                value={marketReviewRegionOverride}
-                disabled={isSubmittingMarketReview}
-                onChange={setMarketReviewRegionOverride}
-              />
-              <label className="flex h-10 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-subtle bg-surface/60 px-3 text-xs text-secondary-text select-none transition-colors hover:border-subtle-hover hover:text-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                <Checkbox
-                  checked={notify}
-                  disabled={isSubmittingMarketReview}
-                  onCheckedChange={(checked) => setNotify(checked === true)}
-                  aria-label={t('home.notify')}
-                  className="h-3.5 w-3.5 border-border"
-                />
-                {t('home.notify')}
-              </label>
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                isLoading={isSubmittingMarketReview}
-                loadingText={t('home.submitMarketReview')}
-                onClick={() => void handleTriggerMarketReview()}
-                className="h-10 flex-1 whitespace-nowrap md:flex-none"
-              >
-                <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                {t('home.marketReview')}
-              </Button>
-              <button
-                type="button"
-                onClick={() => handleSubmitAnalysis()}
-                disabled={!query || isAnalyzing}
-                className="btn-primary flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap md:flex-none"
-              >
-                {isAnalyzing ? (
-                  <>
-                    <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                    {t('home.analyzing')}
-                  </>
-                ) : (
-                  t('home.analyze')
-                )}
-              </button>
-            </div>
-          </div>
-        </header>
+        <HomePageHeader
+          analysisSkills={analysisSkills}
+          cancelPendingDeepLink={cancelPendingDeepLink}
+          closeStrategyMenu={closeStrategyMenu}
+          handleStrategyButtonClick={handleStrategyButtonClick}
+          handleStrategyButtonKeyDown={handleStrategyButtonKeyDown}
+          handleSubmitAnalysis={handleSubmitAnalysis}
+          handleTriggerMarketReview={handleTriggerMarketReview}
+          isAnalyzing={isAnalyzing}
+          isSubmittingMarketReview={isSubmittingMarketReview}
+          localizedInputError={localizedInputError}
+          marketReviewRegionOverride={marketReviewRegionOverride}
+          notify={notify}
+          query={query}
+          selectStrategy={selectStrategy}
+          selectedStrategy={selectedStrategy}
+          selectedStrategyId={selectedStrategyId}
+          setMarketReviewRegionOverride={setMarketReviewRegionOverride}
+          setNotify={setNotify}
+          setQuery={setQuery}
+          setSidebarOpen={setSidebarOpen}
+          setStrategyInitialFocus={setStrategyInitialFocus}
+          setStrategyMenuOpen={setStrategyMenuOpen}
+          strategyButtonRef={strategyButtonRef}
+          strategyInitialFocus={strategyInitialFocus}
+          strategyMenuOpen={strategyMenuOpen}
+          strategyMenuRef={strategyMenuRef}
+          strategyOptions={strategyOptions}
+          t={t}
+          uiLanguage={uiLanguage}
+        />
 
-        {localizedInputError || (localizedDuplicateError && duplicateBannerVisible) ? (
-          <div className="px-3 pb-2 md:px-4">
-            {localizedInputError ? (
-              <InlineAlert
-                variant="danger"
-                title={t('home.inputInvalid')}
-                message={localizedInputError}
-                className="rounded-xl px-3 py-2 text-xs shadow-none"
-              />
-            ) : null}
-            {!localizedInputError && localizedDuplicateError && duplicateBannerVisible ? (
-              <InlineAlert
-                variant="warning"
-                title={t('home.duplicateTask')}
-                message={localizedDuplicateError}
-                action={(
-                  <button
-                    type="button"
-                    onClick={dismissDuplicateBanner}
-                    aria-label={t('common.close')}
-                    className="-my-1 -mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg opacity-70 transition-colors hover:bg-warning/15 hover:opacity-100"
-                  >
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
-                className="rounded-xl px-3 py-2 text-xs shadow-none"
-              />
-            ) : null}
-          </div>
-        ) : null}
-
-        {setupNeedsAction ? (
-          <div className="px-3 pb-2 md:px-4">
-            <InlineAlert
-              variant="warning"
-              title={t('home.setupIncomplete')}
-              message={
-                setupMissingLabels
-                  ? t('home.setupMissingWithLabels', { labels: setupMissingLabels })
-                  : t('home.setupMissingGeneric')
-              }
-              action={(
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => navigate('/settings')}
-                >
-                  {t('home.goSettings')}
-                </Button>
-              )}
-              className="rounded-xl px-3 py-2 text-xs shadow-none"
-            />
-          </div>
-        ) : null}
-
+        <HomePageBanners
+          localizedInputError={localizedInputError}
+          localizedDuplicateError={localizedDuplicateError}
+          duplicateBannerVisible={duplicateBannerVisible}
+          dismissDuplicateBanner={dismissDuplicateBanner}
+          setupNeedsAction={setupNeedsAction}
+          setupMissingLabels={setupMissingLabels}
+          navigate={navigate}
+          t={t}
+        />
         <div className="flex-1 flex min-h-0 overflow-hidden">
           <div className="hidden min-h-0 w-64 shrink-0 flex-col overflow-hidden pl-4 pb-4 md:flex lg:w-72">
             {sidebarContent}
@@ -2627,245 +2445,71 @@ const HomePage: React.FC = () => {
             data-testid="home-dashboard-scroll"
             className="flex-1 min-w-0 min-h-0 overflow-x-auto overflow-y-auto px-3 pb-4 md:px-6 touch-pan-y"
           >
-            {deepLinkFallbackNotice ? (
-              <div className="mb-3" data-testid="deep-link-fallback-notice">
-                <InlineAlert
-                  variant="warning"
-                  title={t('home.deepLinkFallbackTitle')}
-                  message={deepLinkFallbackMessage}
-                  action={(
-                    <button
-                      type="button"
-                      onClick={() => setDeepLinkFallbackNotice(null)}
-                      aria-label={t('common.close')}
-                      className="-my-1 -mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg opacity-70 transition-colors hover:bg-warning/15 hover:opacity-100"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  )}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
-                />
-              </div>
-            ) : null}
-
-            {marketReviewNotice ? (
-              <div className="mb-3">
-                <InlineAlert
-                  variant={marketReviewNotice.variant}
-                  title={marketReviewNotice.title}
-                  message={marketReviewNotice.message}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
-                />
-              </div>
-            ) : null}
-
-            {marketReviewError ? (
-              <div className="mb-3">
-                <ApiErrorAlert
-                  error={marketReviewError}
-                  className="mb-1"
-                  onDismiss={() => setMarketReviewError(null)}
-                />
-              </div>
-            ) : null}
-
-            {marketReviewReport ? (
-              <MarketReviewReportView
-                content={marketReviewReport}
-                payload={marketReviewPayload}
-                reportLanguage={liveMarketReviewLanguage}
-                className="mb-3"
-              />
-            ) : null}
-
-            {error ? (
-              <ApiErrorAlert
-                error={error}
-                className="mb-3"
-                onDismiss={clearError}
-              />
-            ) : null}
-            {!marketReviewReport && isLoadingReport ? (
-              <div className="flex h-full flex-col items-center justify-center">
-                <DashboardStateBlock title={t('home.loadingReport')} loading />
-              </div>
-            ) : !marketReviewReport && selectedReport ? (
-              <div className={isHistoryTrendOpen ? 'max-w-6xl space-y-4 pb-8' : 'max-w-4xl space-y-4 pb-8'}>
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {!isMarketReviewHistoryReport ? (
-                    <>
-                      <Button
-                        variant="home-action-ai"
-                        size="sm"
-                        disabled={isAnalyzing || selectedReport.meta.id === undefined}
-                        onClick={handleReanalyze}
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        {t('home.reanalyze')}
-                      </Button>
-                      <Button
-                        variant="home-action-ai"
-                        size="sm"
-                        disabled={selectedReport.meta.id === undefined}
-                        onClick={handleAskFollowUp}
-                      >
-                        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                        </svg>
-                        {t('home.askAi')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      variant="home-action-ai"
-                      size="sm"
-                      disabled={isSubmittingMarketReview}
-                      isLoading={isSubmittingMarketReview}
-                      loadingText={t('home.submitMarketReview')}
-                      onClick={() => void handleTriggerMarketReview()}
-                    >
-                      <BarChart3 className="h-4 w-4" />
-                      {t('home.rerunMarketReview')}
-                    </Button>
-                  )}
-                  <Button
-                    variant="home-action-ai"
-                    size="sm"
-                    disabled={selectedReport.meta.id === undefined || isHistoryTrendUnavailable}
-                    className={isHistoryTrendOpen ? 'border-primary/70 bg-primary/15 text-primary shadow-glow-cyan' : undefined}
-                    onClick={() => {
-                      if (isHistoryTrendOpen) {
-                        closeHistoryTrend();
-                        return;
-                      }
-                      void openHistoryTrend();
-                    }}
-                  >
-                    <BarChart3 className="h-4 w-4" />
-                    {t('home.historyTrend')}
-                  </Button>
-                  <Button
-                    variant="home-action-ai"
-                    size="sm"
-                    disabled={selectedReport.meta.id === undefined}
-                    onClick={openMarkdownDrawer}
-                  >
-                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    {t('home.fullReport')}
-                  </Button>
-                </div>
-                {isHistoryTrendOpen ? (
-                  <StockHistoryTrendDrawer
-                    key={`stock-history-${selectedReport.meta.id}`}
-                    report={selectedReport}
-                    items={stockHistoryItems}
-                    deltaItems={stockHistoryPage1Items}
-                    total={stockHistoryTotal}
-                    hasMore={stockHistoryHasMore}
-                    isLoading={isLoadingStockHistory}
-                    isLoadingMore={isLoadingMoreStockHistory}
-                    error={stockHistoryError}
-                    filters={stockHistoryFilters}
-                    onClose={closeHistoryTrend}
-                    onRangeChange={(range) => void setStockHistoryRange(range)}
-                    onLoadMore={() => void loadMoreStockHistory()}
-                    onSelectRecord={handleHistoryItemClick}
-                    onRetry={() => void openHistoryTrend()}
-                  />
-                ) : (
-                  <ReportSummary
-                    data={selectedReport}
-                    isHistory
-                    onOpenRunFlow={openHistoryRunFlow}
-                    watchlist={{
-                      isInWatchlist: watchlistState.isInWatchlist,
-                      onToggle: watchlistState.toggleWatchlist,
-                      isActioning: watchlistState.isActioning,
-                      actionMessage: watchlistState.actionMessage,
-                    }}
-                  />
-                )}
-              </div>
-            ) : !marketReviewReport && showSamplePreview ? (
-              <div className="max-w-4xl space-y-4 pb-8">
-                <InlineAlert
-                  variant="info"
-                  title={t('home.sampleBannerTitle')}
-                  message={t('home.sampleBannerMessage')}
-                  action={(
-                    <div className="flex flex-wrap items-center gap-2">
-                      {setupNeedsAction ? (
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => navigate('/settings')}
-                        >
-                          {t('home.openSettings')}
-                        </Button>
-                      ) : null}
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setSamplePreviewOpen(false)}
-                      >
-                        {t('home.closeSamplePreview')}
-                      </Button>
-                    </div>
-                  )}
-                  className="rounded-xl px-3 py-2 text-xs shadow-none"
-                />
-                <ReportSummary data={sampleReport} />
-              </div>
-            ) : !marketReviewReport ? (
-              <HomeEmptyState
-                t={t}
-                setupNeedsAction={setupNeedsAction}
-                hasLegacyHistoryEntries={hasLegacyHistoryEntries}
-                isAnalyzing={isAnalyzing}
-                onOpenSettings={() => navigate('/settings')}
-                onPreviewSample={() => setSamplePreviewOpen(true)}
-                onQuickTry={(code, label) => {
-                  setQuery(code);
-                  handleSubmitAnalysis(code, label, 'manual', undefined, code);
-                }}
-              />
-            ) : null}
+            <HomePageNotices
+              deepLinkFallbackNotice={deepLinkFallbackNotice}
+              deepLinkFallbackMessage={deepLinkFallbackMessage}
+              setDeepLinkFallbackNotice={setDeepLinkFallbackNotice}
+              marketReviewNotice={marketReviewNotice}
+              marketReviewError={marketReviewError}
+              setMarketReviewError={setMarketReviewError}
+              marketReviewReport={marketReviewReport}
+              marketReviewPayload={marketReviewPayload}
+              liveMarketReviewLanguage={liveMarketReviewLanguage}
+              error={error}
+              clearError={clearError}
+              t={t}
+            />
+            <HomeDashboardContent
+              marketReviewReport={marketReviewReport}
+              isLoadingReport={isLoadingReport}
+              selectedReport={selectedReport}
+              isHistoryTrendOpen={isHistoryTrendOpen}
+              isHistoryTrendUnavailable={isHistoryTrendUnavailable}
+              isLoadingStockHistory={isLoadingStockHistory}
+              isLoadingMoreStockHistory={isLoadingMoreStockHistory}
+              stockHistoryError={stockHistoryError}
+              stockHistoryFilters={stockHistoryFilters}
+              stockHistoryHasMore={stockHistoryHasMore}
+              stockHistoryItems={stockHistoryItems}
+              stockHistoryPage1Items={stockHistoryPage1Items}
+              stockHistoryTotal={stockHistoryTotal}
+              isMarketReviewHistoryReport={isMarketReviewHistoryReport}
+              isSubmittingMarketReview={isSubmittingMarketReview}
+              isAnalyzing={isAnalyzing}
+              showSamplePreview={showSamplePreview}
+              setupNeedsAction={setupNeedsAction}
+              hasLegacyHistoryEntries={hasLegacyHistoryEntries}
+              sampleReport={sampleReport}
+              handleReanalyze={handleReanalyze}
+              handleAskFollowUp={handleAskFollowUp}
+              handleTriggerMarketReview={handleTriggerMarketReview}
+              openHistoryTrend={openHistoryTrend}
+              closeHistoryTrend={closeHistoryTrend}
+              openMarkdownDrawer={openMarkdownDrawer}
+              handleHistoryItemClick={handleHistoryItemClick}
+              setStockHistoryRange={setStockHistoryRange}
+              loadMoreStockHistory={loadMoreStockHistory}
+              openHistoryRunFlow={openHistoryRunFlow}
+              setSamplePreviewOpen={setSamplePreviewOpen}
+              setQuery={setQuery}
+              handleSubmitAnalysis={handleSubmitAnalysis}
+              navigate={navigate}
+              watchlistState={watchlistState}
+              t={t}
+            />
           </section>
         </div>
       </div>
 
-      {markdownDrawerOpen && selectedReport?.meta.id ? (
-        <ReportMarkdownDrawer
-          key={selectedReport.meta.id}
-          recordId={selectedReport.meta.id}
-          stockName={selectedReport.meta.stockName || ''}
-          stockCode={selectedReport.meta.stockCode}
-          reportLanguage={reportLanguage}
-          onClose={closeMarkdownDrawer}
-        />
-      ) : null}
-
-      {runFlowDrawer.open ? (
-        <Drawer
-          isOpen={runFlowDrawer.open}
-          onClose={closeRunFlowDrawer}
-          title={t('runFlow.drawerTitle')}
-          width="max-w-[96vw]"
-          zIndex={80}
-        >
-          <RunFlowPanel
-            key={`${runFlowDrawer.source.type}-${runFlowDrawer.source.type === 'task' ? runFlowDrawer.source.taskId : runFlowDrawer.source.recordId}`}
-            source={runFlowDrawer.source}
-            title={runFlowDrawer.title}
-          />
-        </Drawer>
-      ) : null}
+      <HomePageOverlays
+        markdownDrawerOpen={markdownDrawerOpen}
+        selectedReport={selectedReport}
+        reportLanguage={reportLanguage}
+        closeMarkdownDrawer={closeMarkdownDrawer}
+        runFlowDrawer={runFlowDrawer}
+        closeRunFlowDrawer={closeRunFlowDrawer}
+        t={t}
+      />
 
     </div>
   );

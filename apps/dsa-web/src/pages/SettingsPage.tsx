@@ -1,11 +1,12 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, RefreshCw, Search, X } from 'lucide-react';
 import { useBlocker, useLocation } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import { useAuth, useDesktopUpdate, useSystemConfig } from '../hooks';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { FirstRunSetupCard, SchedulerSettingsCard } from './settings/SettingsPageCards';
+import { SettingsActiveConfigPanel } from './settings/SettingsActiveConfigPanel';
+import { SettingsPageHeader } from './settings/SettingsPageHeader';
 import { getConfigItem } from './settings/settingsPageHelpers';
 import { UI_TEXT } from '../i18n/uiText';
 import {
@@ -17,8 +18,7 @@ import {
 import { analysisApi } from '../api/analysis';
 import { screeningApi, notifyScreeningConfigChanged, notifySystemConfigChanged } from '../api/screening';
 import { systemConfigApi } from '../api/systemConfig';
-import { ApiErrorAlert, Button, ConfirmDialog, EmptyState, InlineAlert } from '../components/common';
-import { Input } from '../components/ui/input';
+import { ApiErrorAlert, Button, ConfirmDialog, EmptyState } from '../components/common';
 import {
   AgentBackendStatusPanel,
   AuthSettingsCard,
@@ -900,200 +900,46 @@ const SettingsPage: React.FC = () => {
   const activeCategoryTitle = getCategoryTitle(activeCategory as SystemConfigCategory, t('settings.activePanelTitle'), uiLanguage);
   const activeCategoryDescription = getCategoryDescription(activeCategory as SystemConfigCategory, '', uiLanguage);
   const selectedAgentBackend = (rawActiveItemMap.get('AGENT_BACKEND') || 'auto').trim().toLowerCase();
-  const activeConfigPanel = hasActiveConfigItems ? (
-    <SettingsSectionCard
-      title={activeCategoryTitle}
-      description={activeCategoryDescription || t('settings.activePanelDescription')}
-    >
-      {settingsMode === 'essential' && hiddenEssentialCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2 text-xs text-muted-text">
-          <span>{t('settings.essentialBanner', { hidden: hiddenEssentialCount })}</span>
-          <button
-            type="button"
-            onClick={() => setSettingsMode('all')}
-            className="font-medium text-[hsl(var(--primary))] hover:underline"
-          >
-            {t('settings.showAllSettings')}
-          </button>
-        </div>
-      ) : null}
-      {effectiveVisibleItems.length ? (
-        <div className="divide-y divide-[var(--settings-border-soft)] overflow-hidden rounded-lg border border-[var(--settings-border)] bg-[var(--settings-surface)]">
-          {effectiveVisibleItems.map((item) => {
-            const fieldIssues = issueByKey[item.key] || [];
-            return (
-              <SettingsField
-                key={item.key}
-                item={item}
-                value={item.value}
-                disabled={isSaving || isImportingEnv}
-                onChange={setDraftValue}
-                issues={fieldIssues}
-              />
-            );
-          })}
-        </div>
-      ) : null}
-      {effectivePromptCacheAdvancedItems.length ? (
-        <details className="group/prompt-cache overflow-hidden rounded-lg border border-[var(--settings-border)] bg-[var(--settings-surface)] transition-colors duration-200 hover:bg-[var(--settings-surface-hover)]">
-          <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden">
-            <div className="min-w-0 space-y-1">
-              <p className="text-sm font-semibold text-foreground">
-                {t('settings.promptCacheAdvancedTitle')}
-              </p>
-              <p className="text-xs leading-5 text-muted-text">
-                {t('settings.promptCacheAdvancedDescription')}
-              </p>
-            </div>
-            <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-text transition-transform group-open/prompt-cache:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="divide-y divide-[var(--settings-border-soft)] border-t border-[var(--settings-border-soft)]">
-            {effectivePromptCacheAdvancedItems.map((item) => (
-              <SettingsField
-                key={item.key}
-                item={item}
-                value={item.value}
-                disabled={isSaving || isImportingEnv}
-                onChange={setDraftValue}
-                issues={issueByKey[item.key] || []}
-              />
-            ))}
-          </div>
-        </details>
-      ) : null}
-    </SettingsSectionCard>
-  ) : (
-    <EmptyState
-      title={t('settings.currentCategoryEmptyTitle')}
-      description={settingsMode === 'essential' ? t('settings.essentialBanner', { hidden: activeItems.length }) : t('settings.currentCategoryEmptyDescription')}
-      action={settingsMode === 'essential' ? (
-        <Button type="button" variant="settings-secondary" size="sm" onClick={() => setSettingsMode('all')}>
-          {t('settings.showAllSettings')}
-        </Button>
-      ) : undefined}
-      className="settings-surface-panel settings-border-strong border-none bg-transparent shadow-none"
+  const activeConfigPanel = (
+    <SettingsActiveConfigPanel
+      hasActiveConfigItems={hasActiveConfigItems}
+      activeCategoryTitle={activeCategoryTitle}
+      activeCategoryDescription={activeCategoryDescription}
+      t={t}
+      settingsMode={settingsMode}
+      hiddenEssentialCount={hiddenEssentialCount}
+      setSettingsMode={setSettingsMode}
+      effectiveVisibleItems={effectiveVisibleItems}
+      issueByKey={issueByKey}
+      isSaving={isSaving}
+      isImportingEnv={isImportingEnv}
+      setDraftValue={setDraftValue}
+      effectivePromptCacheAdvancedItems={effectivePromptCacheAdvancedItems}
+      activeItems={activeItems}
     />
   );
 
   return (
     <div className="settings-page mx-auto min-h-full w-full max-w-7xl px-4 pb-8 pt-4 md:px-6 lg:px-8">
-      <div className="mb-4 rounded-lg border settings-border bg-card/90 px-4 py-4 shadow-soft-card backdrop-blur-sm">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{t('settings.pageTitle')}</h1>
-            <p className="max-w-3xl text-xs leading-5 text-muted-text sm:text-sm sm:leading-6">
-              {t('settings.pageDescription')}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="settings-secondary"
-              size="sm"
-              className="px-2.5"
-              onClick={resetAllDrafts}
-              disabled={isLoading || hasPendingSave}
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              {t('settings.reset')}
-            </Button>
-            <Button
-              type="button"
-              variant="settings-primary"
-              size="sm"
-              className="px-2.5"
-              onClick={() => void handleSaveConfig()}
-              disabled={!hasUnsavedEdits || hasPendingSave || isLoading}
-              isLoading={isSaving}
-              loadingText={t('settings.saving')}
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              {isSaving
-                ? t('settings.saving')
-                : effectiveDirtyCount
-                  ? t('settings.saveConfigWithCount', { count: effectiveDirtyCount })
-                  : t('settings.saveConfig')}
-            </Button>
-          </div>
-        </div>
-
-        {!isLoading ? (
-          <div className="mt-3 flex flex-col gap-2 border-t border-[var(--settings-border-soft)] pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1 max-w-md">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-text" aria-hidden="true" />
-              <Input
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={t('settings.searchPlaceholder')}
-                aria-label={t('settings.searchPlaceholder')}
-                className="h-auto w-full rounded-md border border-[var(--settings-border)] bg-[var(--settings-surface)] py-1.5 pl-8 pr-8 text-xs text-foreground placeholder:text-muted-text focus-visible:border-[hsl(var(--primary))] focus-visible:ring-0 md:text-xs [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label={t('settings.searchClear')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-text hover:text-foreground"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-            <div className="inline-flex items-center rounded-md border border-[var(--settings-border)] bg-[var(--settings-surface)] p-0.5">
-              <button
-                type="button"
-                aria-pressed={settingsMode === 'all'}
-                onClick={() => setSettingsMode('all')}
-                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                  settingsMode === 'all'
-                    ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'
-                    : 'text-secondary-text hover:text-foreground'
-                }`}
-              >
-                {t('settings.modeAll')}
-              </button>
-              <button
-                type="button"
-                aria-pressed={settingsMode === 'essential'}
-                onClick={() => setSettingsMode('essential')}
-                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                  settingsMode === 'essential'
-                    ? 'bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]'
-                    : 'text-secondary-text hover:text-foreground'
-                }`}
-              >
-                {t('settings.modeEssential')}
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {saveError ? (
-          <ApiErrorAlert
-            className="mt-3"
-            error={saveError}
-            actionLabel={retryAction === 'save' ? t('settings.saveRetry') : undefined}
-            onAction={retryAction === 'save' ? () => void handleSaveConfig() : undefined}
-          />
-        ) : null}
-        {saveError && llmChannelValidationIssues.length > 0 && (activeCategory !== 'ai_model' || Boolean(trimmedSearchQuery)) ? (
-          <InlineAlert
-            className="mt-2 rounded-lg px-3 py-2 text-xs shadow-none"
-            variant="danger"
-            message={(
-              <div className="space-y-1">
-                {llmChannelValidationIssues.map((issue, index) => (
-                  <p key={`${issue.key}-${issue.code}-${index}`}>
-                    {issue.key ? `${issue.key}: ${issue.message}` : issue.message}
-                  </p>
-                ))}
-              </div>
-            )}
-          />
-        ) : null}
-      </div>
+      <SettingsPageHeader
+        t={t}
+        resetAllDrafts={resetAllDrafts}
+        isLoading={isLoading}
+        hasPendingSave={hasPendingSave}
+        handleSaveConfig={handleSaveConfig}
+        hasUnsavedEdits={hasUnsavedEdits}
+        isSaving={isSaving}
+        effectiveDirtyCount={effectiveDirtyCount}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        settingsMode={settingsMode}
+        setSettingsMode={setSettingsMode}
+        saveError={saveError}
+        retryAction={retryAction}
+        llmChannelValidationIssues={llmChannelValidationIssues}
+        activeCategory={activeCategory}
+        trimmedSearchQuery={trimmedSearchQuery}
+      />
 
       {loadError ? (
         <ApiErrorAlert
