@@ -7,8 +7,8 @@ import {
   Database,
   Gauge,
   Home,
+  ListFilter,
   MessageSquareQuote,
-  Search,
   Settings2,
 } from 'lucide-react';
 import type { UiTextKey } from './i18n/uiText';
@@ -53,7 +53,7 @@ export const APP_ROUTES: AppRouteMeta[] = [
     titleKey: 'layout.route.screening.title',
     descriptionKey: 'layout.route.screening.description',
     group: 'research',
-    icon: Search,
+    icon: ListFilter,
     flowStep: 1,
   },
   {

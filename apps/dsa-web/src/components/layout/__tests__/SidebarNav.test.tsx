@@ -23,7 +23,10 @@ describe('SidebarNav', () => {
   it('orders the analysis flow as screening, stock analysis, then chat', () => {
     render(<MemoryRouter initialEntries={['/']}><SidebarNav /></MemoryRouter>);
 
-    expect(screen.getByRole('link', { name: '选股' })).toHaveAttribute('href', '/screening');
+    const screeningLink = screen.getByRole('link', { name: '选股' });
+    expect(screeningLink).toHaveAttribute('href', '/screening');
+    expect(screeningLink.querySelector('svg')).toHaveClass('lucide-list-filter');
+    expect(screeningLink.querySelector('svg')).not.toHaveClass('lucide-search');
     const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(hrefs.slice(0, 5)).toEqual(['/screening', '/', '/chat', '/portfolio', '/decision-signals']);
     expect(screen.getByText('分析流程')).toBeInTheDocument();
