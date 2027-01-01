@@ -356,7 +356,7 @@ describe('HomePage', () => {
     );
 
     expect(await screen.findByText('开始分析')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '开始分析', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '开始分析', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('输入股票代码进行分析，或从左侧选择历史报告查看。')).toBeInTheDocument();
     // issue #1661/#2789：历史区空态来自日期回看面板；默认不按日期筛选 → 全量空态
     expect(screen.getByText('还没有分析记录')).toBeInTheDocument();
@@ -2880,7 +2880,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    const regionSelector = await screen.findByRole('button', { name: '选择大盘复盘市场' });
+    const regionSelector = await screen.findByRole('button', { name: /选择大盘复盘市场/ });
     expect(regionSelector).toHaveTextContent('服务器默认');
     expect(regionSelector).not.toHaveTextContent('A 股');
     expect(systemConfigApi.getConfig).not.toHaveBeenCalled();
@@ -3534,7 +3534,7 @@ describe('HomePage', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: '选择大盘复盘市场' }));
+    fireEvent.click(await screen.findByRole('button', { name: /选择大盘复盘市场/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /A 股/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /美股/ }));
     fireEvent.click(screen.getByRole('button', { name: '大盘复盘' }));

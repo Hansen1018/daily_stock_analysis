@@ -18,7 +18,6 @@ type ShellProps = {
 export const Shell: React.FC<ShellProps> = ({ children }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const collapsed = false;
   const { t } = useUiLanguage();
 
   useEffect(() => {
@@ -58,12 +57,12 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            aria-label={t('palette.open')}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/85 px-2.5 py-1.5 text-xs font-medium text-secondary-text shadow-soft-card backdrop-blur-md transition-colors hover:bg-hover hover:text-foreground"
+            aria-label={`${t('palette.triggerLabel')} ⌘K ${t('palette.open')}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border/70 bg-card/85 px-2.5 py-1.5 text-xs font-medium text-secondary-text shadow-soft-card backdrop-blur-md transition-colors hover:bg-hover hover:text-foreground"
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t('palette.triggerLabel')}</span>
-            <kbd className="rounded border border-border/70 bg-background/70 px-1 py-0.5 font-mono text-[10px] text-muted-text">
+            <span className="hidden sm:inline">{t('palette.triggerLabel')}</span>
+            <kbd className="hidden sm:inline rounded border border-border/70 bg-background/70 px-1 py-0.5 font-mono text-[10px] text-muted-text">
               ⌘K
             </kbd>
           </button>
@@ -80,11 +79,11 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
           className={cn(
             'sticky top-3 z-40 hidden shrink-0 flex-col overflow-visible rounded-[1.5rem] border border-[var(--shell-sidebar-border)] bg-card/72 p-2.5 shadow-soft-card backdrop-blur-sm transition-[width] duration-200 lg:flex',
             'max-h-[calc(100vh-1.5rem)] self-start sm:top-4 sm:max-h-[calc(100vh-2rem)]',
-            collapsed ? 'w-[64px]' : 'w-[136px]'
+            'w-[136px]'
           )}
           aria-label={t('layout.desktopSidebar')}
         >
-          <SidebarNav collapsed={collapsed} variant="rail" onNavigate={() => setMobileOpen(false)} />
+          <SidebarNav variant="rail" onNavigate={() => setMobileOpen(false)} />
         </aside>
 
         <main className="min-h-0 min-w-0 flex-1 pt-14 lg:pl-3 lg:pt-10 touch-pan-y">

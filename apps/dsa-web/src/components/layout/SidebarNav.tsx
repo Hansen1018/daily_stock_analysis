@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Activity, BarChart3, Bell, BriefcaseBusiness, Database, Gauge, Home, LogOut, MessageSquareQuote, Search, Settings2 } from 'lucide-react';
+import { BarChart3, LogOut } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAgentChatStore } from '../../stores/agentChatStore';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import type { UiTextKey } from '../../i18n/uiText';
+import { NAV_GROUPS } from '../../routes';
 import { cn } from '../../utils/cn';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { StatusDot } from '../common/StatusDot';
@@ -16,52 +16,6 @@ type SidebarNavProps = {
   onNavigate?: () => void;
   variant?: 'default' | 'rail';
 };
-
-type NavItem = {
-  key: string;
-  labelKey: UiTextKey;
-  to: string;
-  icon: React.ComponentType<{ className?: string }>;
-  exact?: boolean;
-  badge?: 'completion';
-};
-
-type NavGroup = {
-  key: 'research' | 'portfolio' | 'system';
-  labelKey: UiTextKey;
-  items: NavItem[];
-};
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    key: 'research',
-    labelKey: 'layout.navGroup.research',
-    items: [
-      { key: 'home', labelKey: 'layout.nav.home', to: '/', icon: Home, exact: true },
-      { key: 'chat', labelKey: 'layout.nav.chat', to: '/chat', icon: MessageSquareQuote, badge: 'completion' },
-      { key: 'screening', labelKey: 'layout.nav.screening', to: '/screening', icon: Search },
-    ],
-  },
-  {
-    key: 'portfolio',
-    labelKey: 'layout.navGroup.portfolio',
-    items: [
-      { key: 'portfolio', labelKey: 'layout.nav.portfolio', to: '/portfolio', icon: BriefcaseBusiness },
-      { key: 'decision-signals', labelKey: 'layout.nav.decisionSignals', to: '/decision-signals', icon: Activity },
-      { key: 'backtest', labelKey: 'layout.nav.backtest', to: '/backtest', icon: BarChart3 },
-      { key: 'alerts', labelKey: 'layout.nav.alerts', to: '/alerts', icon: Bell },
-    ],
-  },
-  {
-    key: 'system',
-    labelKey: 'layout.navGroup.system',
-    items: [
-      { key: 'data', labelKey: 'layout.nav.dataCenter', to: '/data', icon: Database },
-      { key: 'usage', labelKey: 'layout.nav.usage', to: '/usage', icon: Gauge },
-      { key: 'settings', labelKey: 'layout.nav.settings', to: '/settings', icon: Settings2 },
-    ],
-  },
-];
 
 export const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNavigate, variant = 'default' }) => {
   const { authEnabled, logout } = useAuth();
@@ -111,10 +65,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({ collapsed = false, onNav
       <nav className={cn('flex flex-col gap-1.5', isRail ? 'min-h-0 overflow-y-auto' : 'flex-1')} aria-label={t('layout.mainNav')}>
         {NAV_GROUPS.map((group, groupIndex) => (
           <React.Fragment key={group.key}>
-            {!collapsed && !isRail ? (
+            {!collapsed ? (
               <p
                 className={cn(
-                  'select-none px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-text/75',
+                  'select-none px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-text',
+                  isRail ? 'text-center' : '',
                   groupIndex > 0 ? 'pt-2.5' : 'pt-0.5',
                 )}
               >
