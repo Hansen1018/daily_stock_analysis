@@ -173,12 +173,12 @@ export const Shell: React.FC<ShellProps> = ({ children }) => {
                 <button
                   type="button"
                   onClick={() => setPaletteOpen(true)}
-                  aria-label={`${t('palette.triggerLabel')} ⌘K ${t('palette.open')}`}
-                  className="topbar-icon-btn h-8 w-8 gap-0 px-0 sm:w-auto sm:gap-1.5 sm:px-2"
+                  aria-label={t('palette.open')}
+                  aria-keyshortcuts="Meta+K Control+K"
+                  title={t('palette.open')}
+                  className="topbar-icon-btn h-8 w-8"
                 >
                   <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="hidden text-[11.5px] sm:inline">{t('palette.triggerLabel')}</span>
-                  <kbd className="topbar-kbd hidden sm:inline-flex">⌘K</kbd>
                 </button>
                 <DesktopUpdateIndicator />
                 <span className="mx-1 inline-block h-5 w-px bg-border" aria-hidden="true" />

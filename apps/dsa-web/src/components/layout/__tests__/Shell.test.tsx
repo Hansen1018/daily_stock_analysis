@@ -78,7 +78,12 @@ describe('Shell', () => {
     expect(breadcrumb).toHaveTextContent('问股');
     expect(breadcrumb).not.toHaveTextContent('DSA');
     expect(breadcrumb).not.toHaveTextContent('/');
-    expect(screen.getByRole('button', { name: /快捷跳转/ })).toBeInTheDocument();
+    const paletteTrigger = screen.getByRole('button', { name: /打开全局快捷命令面板/ });
+    expect(paletteTrigger).toBeInTheDocument();
+    expect(paletteTrigger).toHaveAttribute('title', '打开全局快捷命令面板 (Ctrl/Cmd+K)');
+    expect(paletteTrigger).toHaveAttribute('aria-keyshortcuts', 'Meta+K Control+K');
+    expect(paletteTrigger).not.toHaveTextContent('快捷跳转');
+    expect(paletteTrigger).not.toHaveTextContent('⌘K');
   });
 
   it('renders the topbar theme toggle and toggles between dark and light directly', async () => {
@@ -179,7 +184,7 @@ describe('Shell', () => {
     expect(aside.className).toContain('w-[60px]');
     modal.remove();
 
-    fireEvent.click(screen.getByRole('button', { name: /快捷跳转/ }));
+    fireEvent.click(screen.getByRole('button', { name: /打开全局快捷命令面板/ }));
     expect(screen.getByRole('dialog', { name: '快捷跳转' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
     await act(async () => {});
