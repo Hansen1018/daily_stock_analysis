@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { cn } from '../utils/cn';
 import { agentApi } from '../api/agent';
 import { systemConfigApi } from '../api/systemConfig';
 import { ConfirmDialog } from '../components/common';
@@ -60,7 +59,6 @@ const ChatPage: React.FC = () => {
   const [expandedThinking, setExpandedThinking] = useState<Set<string>>(new Set());
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sessionListCollapsed, setSessionListCollapsed] = useState(false);
   const [sending, setSending] = useState(false);
   const [isFollowUpContextLoading, setIsFollowUpContextLoading] = useState(false);
   const [sendToast, setSendToast] = useState<{
@@ -779,21 +777,15 @@ const ChatPage: React.FC = () => {
       {/* Desktop sidebar */}
       <div
         data-testid="chat-session-list"
-        data-collapsed={sessionListCollapsed ? 'true' : 'false'}
-        className={cn(
-          'chat-v2-session-list hidden h-full flex-shrink-0 flex-col overflow-hidden border-r border-border bg-transparent md:flex',
-          sessionListCollapsed ? 'w-12' : 'w-60',
-        )}
+        className="chat-v2-session-list hidden h-full w-60 flex-shrink-0 flex-col overflow-hidden border-r border-border bg-transparent md:flex"
       >
         <ChatSessionSidebar
-          collapsed={sessionListCollapsed}
           sessions={sessions}
           sessionsLoading={sessionsLoading}
           sessionId={sessionId}
           language={language}
           t={t}
           onStartNewChat={handleStartNewChat}
-          onToggleCollapsed={() => setSessionListCollapsed((prev) => !prev)}
           onSwitchSession={handleSwitchSession}
           onDeleteSession={setDeleteConfirmId}
         />
@@ -811,14 +803,12 @@ const ChatPage: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <ChatSessionSidebar
-              collapsed={false}
               sessions={sessions}
               sessionsLoading={sessionsLoading}
               sessionId={sessionId}
               language={language}
               t={t}
               onStartNewChat={handleStartNewChat}
-              onToggleCollapsed={() => setSessionListCollapsed((prev) => !prev)}
               onSwitchSession={handleSwitchSession}
               onDeleteSession={setDeleteConfirmId}
             />
