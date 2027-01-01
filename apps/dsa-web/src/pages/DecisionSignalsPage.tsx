@@ -1,151 +1,43 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, BarChart3, RefreshCw, Search, ShieldCheck } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   decisionSignalsApi,
   getDecisionSignalReassessBlockedError,
 } from '../api/decisionSignals';
 import { getParsedApiError, type ParsedApiError } from '../api/error';
 import { historyApi } from '../api/history';
-import {
-  ApiErrorAlert,
-  AppPage,
-  Card,
-  ConfirmDialog,
-  Drawer,
-  EmptyState,
-  InlineAlert,
-  PageHeader,
-  Pagination,
-} from '../components/common';
-import {
-  DecisionSignalCard,
-  DecisionSignalDetails,
-} from '../components/decision-signals/DecisionSignalDisplay';
-import { DecisionSignalProfileCalibration } from '../components/decision-signals/DecisionSignalProfileCalibration';
-import { DecisionSignalTimeline } from '../components/decision-signals/DecisionSignalTimeline';
-import { StockAutocomplete } from '../components/StockAutocomplete';
+import { ApiErrorAlert, AppPage, InlineAlert } from '../components/common';
 import { useUiLanguage } from '../contexts/UiLanguageContext';
 import { useStockIndex } from '../hooks/useStockIndex';
 import type { UiTextKey } from '../i18n/uiText';
-import type { DecisionAction, MarketPhaseValue, StockBarItem } from '../types/analysis';
-import type {
-  DecisionSignalItem,
-  DecisionSignalFeedbackItem,
-  DecisionSignalFeedbackValue,
-  DecisionSignalListParams,
-  DecisionSignalMarket,
-  DecisionSignalOutcomeItem,
-  DecisionSignalOutcomeStatsResponse,
-  DecisionSignalReassessResponse,
-  DecisionSignalReassessBlockedError,
-  DecisionSignalSourceType,
-  DecisionSignalStatus,
-  DecisionProfile,
-  DecisionProfileDisplay,
-} from '../types/decisionSignals';
+import type { StockBarItem } from '../types/analysis';
+import type { DecisionSignalItem, DecisionSignalFeedbackItem, DecisionSignalFeedbackValue, DecisionSignalListParams, DecisionSignalMarket, DecisionSignalOutcomeItem, DecisionSignalOutcomeStatsResponse, DecisionSignalReassessResponse, DecisionSignalReassessBlockedError, DecisionProfile } from '../types/decisionSignals';
 import type { Market, StockIndexItem } from '../types/stockIndex';
 import { cn } from '../utils/cn';
 import { buildDecisionActionLabelMap } from '../utils/decisionAction';
-import {
-  getDecisionSignalMarketLabel,
-  getDecisionSignalMarketPhaseLabel,
-  getDecisionSignalSourceTypeLabel,
-} from '../utils/decisionSignalLabels';
 import { getDecisionProfile } from '../utils/decisionSignalProfile';
 import { parseDecisionSignalDate } from '../utils/decisionSignalTime';
 import { areStockCodesEquivalent } from '../utils/stockCode';
+import { getCandidateKey, MARKET_OPTIONS, REASSESS_PROFILES, STATUS_LABEL_KEYS, type AppliedTimelineContext, type ListFilters, type PendingStatusChange, type SelectedSignal, type StockCandidate, type StockContext, type TimelineFilterUpdate, type TimelineFilters, type TimelineMarketSource, type TimelineRange } from './decision-signals/decisionSignalsPageUtils';
+import { DecisionSignalsPageHeader } from './decision-signals/DecisionSignalsPageHeader';
+import { DecisionSignalsStockContextCard } from './decision-signals/DecisionSignalsStockContextCard';
+import { DecisionSignalsFiltersSection } from './decision-signals/DecisionSignalsFiltersSection';
+import { DecisionSignalsOutcomeStatsCard } from './decision-signals/DecisionSignalsOutcomeStatsCard';
+import { DecisionSignalsLatestCard } from './decision-signals/DecisionSignalsLatestCard';
+import { DecisionSignalsTimelineCard } from './decision-signals/DecisionSignalsTimelineCard';
+import { DecisionSignalsListSection } from './decision-signals/DecisionSignalsListSection';
+import { DecisionSignalsDetailDrawer } from './decision-signals/DecisionSignalsDetailDrawer';
+import { DecisionSignalsDialogs } from './decision-signals/DecisionSignalsDialogs';
 
 const PAGE_SIZE = 20;
 const TIMELINE_PAGE_SIZE = 100;
 const STOCK_CANDIDATE_LIMIT = 8;
 const DAY_MS = 86400_000;
 
-type ListFilters = {
-  market: '' | DecisionSignalMarket;
-  stockCode: string;
-  action: '' | DecisionAction;
-  marketPhase: '' | MarketPhaseValue;
-  sourceType: '' | DecisionSignalSourceType;
-  sourceReportId: string;
-  status: '' | DecisionSignalStatus;
-};
-
-type TimelineRange = '30d' | '90d' | '180d';
-type TimelineStatusFilter = 'all' | 'active';
-
-type TimelineFilters = {
-  market: '' | DecisionSignalMarket;
-  range: TimelineRange;
-  status: TimelineStatusFilter;
-  decisionProfile: '' | DecisionProfileDisplay;
-};
-
-type TimelineMarketSource = 'context' | 'user' | null;
-
-type TimelineFilterUpdate = {
-  filters: TimelineFilters;
-  marketSource: TimelineMarketSource;
-};
-
-type AppliedTimelineContext = TimelineFilters & {
-  stockCode: string;
-};
-
-type StockContext = {
-  code: string;
-  displayCode?: string;
-  name?: string;
-  market?: DecisionSignalMarket;
-};
-
-type StockCandidate = StockContext & {
-  source: 'history' | 'popular';
-};
-
-type PendingStatusChange = {
-  item: DecisionSignalItem;
-  status: Extract<DecisionSignalStatus, 'closed' | 'invalidated' | 'archived'>;
-  message: string;
-};
-
-type SelectedSignal = {
-  item: DecisionSignalItem;
-  source: 'list' | 'latest' | 'timeline' | 'persisted';
-};
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
-const MARKET_OPTIONS: DecisionSignalMarket[] = ['cn', 'hk', 'us', 'jp', 'kr', 'tw', 'au'];
-const ACTION_OPTIONS: DecisionAction[] = ['buy', 'add', 'hold', 'reduce', 'sell', 'watch', 'avoid', 'alert'];
-const PHASE_OPTIONS: MarketPhaseValue[] = ['premarket', 'intraday', 'lunch_break', 'closing_auction', 'postmarket', 'non_trading', 'unknown'];
-const SOURCE_OPTIONS: DecisionSignalSourceType[] = ['analysis', 'agent', 'alert', 'market_review', 'manual'];
-const STATUS_OPTIONS: DecisionSignalStatus[] = ['active', 'expired', 'invalidated', 'closed', 'archived'];
-
-const STATUS_ACTIONS: Array<PendingStatusChange['status']> = ['closed', 'invalidated', 'archived'];
-const REASSESS_PROFILES: DecisionProfile[] = ['conservative', 'balanced', 'aggressive'];
-
-const STATUS_LABEL_KEYS: Record<DecisionSignalStatus, UiTextKey> = {
-  active: 'decisionSignals.active',
-  expired: 'decisionSignals.expired',
-  invalidated: 'decisionSignals.invalidated',
-  closed: 'decisionSignals.closed',
-  archived: 'decisionSignals.archived',
-};
-
-const STATUS_ACTION_LABEL_KEYS: Record<PendingStatusChange['status'], UiTextKey> = {
-  closed: 'decisionSignals.close',
-  invalidated: 'decisionSignals.invalidate',
-  archived: 'decisionSignals.archive',
-};
-
-const STATUS_ACTION_CONFIRM_KEYS: Record<PendingStatusChange['status'], UiTextKey> = {
-  closed: 'decisionSignals.closeConfirm',
-  invalidated: 'decisionSignals.invalidateConfirm',
-  archived: 'decisionSignals.archiveConfirm',
-};
 
 const DEFAULT_LIST_FILTERS: ListFilters = {
   market: '',
@@ -242,11 +134,6 @@ function normalizeDecisionSignalMarket(value: unknown): DecisionSignalMarket | u
     return market.toLowerCase() as DecisionSignalMarket;
   }
   return undefined;
-}
-
-function getCandidateKey(candidate: Pick<StockCandidate, 'code' | 'market'>): string {
-  const code = candidate.code.trim().toUpperCase();
-  return candidate.market ? `${candidate.market}:${code}` : code;
 }
 
 function toHistoryCandidate(item: StockBarItem): StockCandidate | null {
@@ -374,16 +261,6 @@ function draftMatchesStockContext(draft: string, context: StockContext | null): 
   if (!normalizedDraft) return false;
   return normalizedDraft === context.code.trim().toUpperCase()
     || normalizedDraft === String(context.displayCode ?? '').trim().toUpperCase();
-}
-
-function formatStatNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return '-';
-  return Number(value).toFixed(2).replace(/\.?0+$/, '');
-}
-
-function formatStatPercent(value: number | null | undefined): string {
-  const formatted = formatStatNumber(value);
-  return formatted === '-' ? formatted : `${formatted}%`;
 }
 
 const DecisionSignalsPage: React.FC = () => {
@@ -1183,449 +1060,116 @@ const DecisionSignalsPage: React.FC = () => {
   return (
     <AppPage>
       <div className="space-y-5">
-        <PageHeader
-          eyebrow={t('decisionSignals.activeOnly')}
-          title={t('decisionSignals.title')}
-          description={t('decisionSignals.description')}
-          actions={(
-            <button
-              type="button"
-              className="btn-secondary inline-flex items-center gap-2"
-              onClick={() => {
-                void loadSignals();
-                void loadOutcomeStats();
-              }}
-              disabled={loading}
-            >
-              <RefreshCw className={cn('h-4 w-4', loading ? 'animate-spin' : '')} />
-              {t('decisionSignals.refresh')}
-            </button>
-          )}
+        <DecisionSignalsPageHeader
+          loading={loading}
+          loadOutcomeStats={loadOutcomeStats}
+          loadSignals={loadSignals}
+          t={t}
         />
 
-        <Card title={t('decisionSignals.stockContextTitle')} subtitle={t('decisionSignals.stockContextDescription')} padding="md">
-          <form
-            className="flex flex-col gap-3 md:flex-row"
-            onSubmit={(event) => {
-              event.preventDefault();
-              handleStockFormSubmit(stockDraft);
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              <StockAutocomplete
-                value={stockDraft}
-                onChange={setStockDraft}
-                onSubmit={handleStockSubmit}
-                placeholder={t('decisionSignals.stockContextPlaceholder')}
-                ariaLabel={t('decisionSignals.stockContextInput')}
-              />
-            </div>
-            <button
-              type="submit"
-              className="btn-primary inline-flex h-11 items-center justify-center gap-2"
-              disabled={!stockDraft.trim()}
-            >
-              <Search className="h-4 w-4" />
-              {t('decisionSignals.stockContextApply')}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary inline-flex h-11 items-center justify-center gap-2"
-              onClick={handleClearStockContext}
-              disabled={!activeStockContext && !stockDraft}
-            >
-              {t('decisionSignals.stockContextClear')}
-            </button>
-          </form>
+        <DecisionSignalsStockContextCard
+          activeStockContext={activeStockContext}
+          activeStockLabel={activeStockLabel}
+          handleCandidateSelect={handleCandidateSelect}
+          handleClearStockContext={handleClearStockContext}
+          handleStockFormSubmit={handleStockFormSubmit}
+          handleStockSubmit={handleStockSubmit}
+          historyCandidatesLoaded={historyCandidatesLoaded}
+          setStockDraft={setStockDraft}
+          stockCandidateMode={stockCandidateMode}
+          stockCandidates={stockCandidates}
+          stockDraft={stockDraft}
+          t={t}
+        />
 
-          {activeStockLabel ? (
-            <p className="mt-3 text-sm text-secondary-text">
-              {t('decisionSignals.stockContextCurrent', { stock: activeStockLabel })}
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-secondary-text">{t('decisionSignals.stockContextEmpty')}</p>
-          )}
+        <DecisionSignalsFiltersSection
+          actionLabels={actionLabels}
+          appliedSourceReportId={appliedSourceReportId}
+          filters={filters}
+          handleApplyFilters={handleApplyFilters}
+          renderReassessPanel={renderReassessPanel}
+          selected={selected}
+          setFilters={setFilters}
+          t={t}
+        />
 
-          {historyCandidatesLoaded && stockCandidates.length > 0 ? (
-            <div className="mt-4">
-              <p className="text-xs font-medium uppercase text-muted-text">
-                {stockCandidateMode === 'history'
-                  ? t('decisionSignals.stockContextRecent')
-                  : t('decisionSignals.stockContextPopular')}
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {stockCandidates.map((candidate) => (
-                  <button
-                    key={`${candidate.source}:${getCandidateKey(candidate)}`}
-                    type="button"
-                    className="rounded-full border border-border/70 bg-elevated/40 px-3 py-1.5 text-sm text-foreground transition-colors hover:border-primary/60 hover:text-primary"
-                    onClick={() => handleCandidateSelect(candidate)}
-                  >
-                    <span className="font-mono">{candidate.displayCode ?? candidate.code}</span>
-                    {candidate.name ? <span className="ml-1 text-secondary-text">{candidate.name}</span> : null}
-                    {candidate.market ? <span className="ml-1 text-muted-text">/ {candidate.market}</span> : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : historyCandidatesLoaded ? (
-            <p className="mt-4 text-sm text-secondary-text">{t('decisionSignals.stockContextNoCandidates')}</p>
-          ) : null}
-        </Card>
+        <DecisionSignalsOutcomeStatsCard
+          loadOutcomeStats={loadOutcomeStats}
+          outcomeStats={outcomeStats}
+          statsError={statsError}
+          statsLoading={statsLoading}
+          t={t}
+        />
 
-        <Card padding="md">
-          <form className="grid gap-3 md:grid-cols-3 xl:grid-cols-7" onSubmit={handleApplyFilters}>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.market}
-              onChange={(event) => setFilters((current) => ({ ...current, market: event.target.value as ListFilters['market'] }))}
-              aria-label={t('decisionSignals.market')}
-            >
-              <option value="">{t('decisionSignals.allMarkets')}</option>
-              {MARKET_OPTIONS.map((market) => (
-                <option key={market} value={market}>{getDecisionSignalMarketLabel(market, t)}</option>
-              ))}
-            </select>
-            <input
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.stockCode}
-              onChange={(event) => setFilters((current) => ({ ...current, stockCode: event.target.value }))}
-              placeholder={t('decisionSignals.stockCode')}
-              aria-label={t('decisionSignals.stockCode')}
-            />
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.action}
-              onChange={(event) => setFilters((current) => ({ ...current, action: event.target.value as ListFilters['action'] }))}
-              aria-label={t('decisionSignals.action')}
-            >
-              <option value="">{t('decisionSignals.allActions')}</option>
-              {ACTION_OPTIONS.map((action) => (
-                <option key={action} value={action}>{actionLabels[action]}</option>
-              ))}
-            </select>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.marketPhase}
-              onChange={(event) => setFilters((current) => ({ ...current, marketPhase: event.target.value as ListFilters['marketPhase'] }))}
-              aria-label={t('decisionSignals.marketPhase')}
-            >
-              <option value="">{t('decisionSignals.allPhases')}</option>
-              {PHASE_OPTIONS.map((phase) => (
-                <option key={phase} value={phase}>{getDecisionSignalMarketPhaseLabel(phase, t)}</option>
-              ))}
-            </select>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.sourceType}
-              onChange={(event) => setFilters((current) => ({ ...current, sourceType: event.target.value as ListFilters['sourceType'] }))}
-              aria-label={t('decisionSignals.source')}
-            >
-              <option value="">{t('decisionSignals.allSources')}</option>
-              {SOURCE_OPTIONS.map((source) => (
-                <option key={source} value={source}>{getDecisionSignalSourceTypeLabel(source, t)}</option>
-              ))}
-            </select>
-            <input
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.sourceReportId}
-              onChange={(event) => setFilters((current) => ({ ...current, sourceReportId: event.target.value }))}
-              placeholder={t('decisionSignals.sourceReportId')}
-              aria-label={t('decisionSignals.sourceReportId')}
-              inputMode="numeric"
-              min={1}
-              step={1}
-              type="number"
-            />
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={filters.status}
-              onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value as ListFilters['status'] }))}
-              aria-label={t('decisionSignals.status')}
-            >
-              <option value="">{t('decisionSignals.allStatuses')}</option>
-              {STATUS_OPTIONS.map((status) => <option key={status} value={status}>{t(STATUS_LABEL_KEYS[status])}</option>)}
-            </select>
-            <button type="submit" className="btn-primary inline-flex h-11 items-center justify-center gap-2">
-              <Search className="h-4 w-4" />
-              {t('decisionSignals.filter')}
-            </button>
-          </form>
-        </Card>
+        <DecisionSignalsLatestCard
+          activeStockContext={activeStockContext}
+          latestError={latestError}
+          latestItems={latestItems}
+          latestLoading={latestLoading}
+          latestSearched={latestSearched}
+          selected={selected}
+          setSelected={setSelected}
+          t={t}
+        />
 
-        {!selected && appliedSourceReportId ? (
-          <Card padding="md">
-            {renderReassessPanel()}
-          </Card>
-        ) : null}
+        <DecisionSignalsTimelineCard
+          activeStockContext={activeStockContext}
+          handleTimelineSearch={handleTimelineSearch}
+          selected={selected}
+          setSelected={setSelected}
+          setTimelineFilters={setTimelineFilters}
+          t={t}
+          timelineError={timelineError}
+          timelineFilters={timelineFilters}
+          timelineItems={timelineItems}
+          timelineLoading={timelineLoading}
+          timelineMarketSourceRef={timelineMarketSourceRef}
+          timelineSearched={timelineSearched}
+          timelineTruncated={timelineTruncated}
+        />
 
-        <Card title={t('decisionSignals.statsTitle')} subtitle={t('decisionSignals.statsDescription')} padding="md">
-          <p className="mb-3 text-sm text-secondary-text">{t('decisionSignals.statsGlobalScope')}</p>
-          {statsError ? (
-            <ApiErrorAlert
-              error={{ ...statsError, title: t('decisionSignals.statsErrorTitle') }}
-              actionLabel={t('common.retry')}
-              onAction={() => void loadOutcomeStats()}
-            />
-          ) : statsLoading ? (
-            <p className="text-sm text-secondary-text">{t('common.loading')}...</p>
-          ) : outcomeStats && outcomeStats.total > 0 ? (
-            <div>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                <div className="rounded-xl border border-border/60 bg-elevated/40 px-3 py-3">
-                  <p className="text-xs text-secondary-text">{t('decisionSignals.statsTotal')}</p>
-                  <p className="mt-1 text-2xl font-semibold text-foreground">{outcomeStats.total}</p>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-elevated/40 px-3 py-3">
-                  <p className="text-xs text-secondary-text">{t('decisionSignals.statsHitRate')}</p>
-                  <p className="mt-1 text-2xl font-semibold text-success">{formatStatPercent(outcomeStats.hitRatePct)}</p>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-elevated/40 px-3 py-3">
-                  <p className="text-xs text-secondary-text">{t('decisionSignals.outcome.hit')}</p>
-                  <p className="mt-1 text-2xl font-semibold text-success">{outcomeStats.hit}</p>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-elevated/40 px-3 py-3">
-                  <p className="text-xs text-secondary-text">{t('decisionSignals.outcome.miss')}</p>
-                  <p className="mt-1 text-2xl font-semibold text-danger">{outcomeStats.miss}</p>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-elevated/40 px-3 py-3">
-                  <p className="text-xs text-secondary-text">{t('decisionSignals.outcome.unable')}</p>
-                  <p className="mt-1 text-2xl font-semibold text-warning">{outcomeStats.unable}</p>
-                </div>
-              </div>
-              {outcomeStats.profileCalibration ? (
-                <DecisionSignalProfileCalibration calibration={outcomeStats.profileCalibration} />
-              ) : null}
-            </div>
-          ) : (
-            <EmptyState
-              className="border-none bg-transparent py-6 shadow-none"
-              title={t('decisionSignals.noReviewedStatsTitle')}
-              description={t('decisionSignals.noReviewedStatsDescription')}
-              icon={<BarChart3 className="h-6 w-6" />}
-            />
-          )}
-        </Card>
-
-        <Card title={t('decisionSignals.latestTitle')} subtitle={t('decisionSignals.latestDescription')} padding="md">
-          {!activeStockContext ? (
-            <EmptyState
-              className="border-none bg-transparent py-6 shadow-none"
-              title={t('decisionSignals.stockContextGuideTitle')}
-              description={t('decisionSignals.stockContextGuideDescription')}
-              icon={<Activity className="h-6 w-6" />}
-            />
-          ) : null}
-          {latestError ? <ApiErrorAlert className="mt-3" error={latestError} /> : null}
-          {latestSearched && !latestLoading && !latestError && latestItems.length === 0 ? (
-            <EmptyState
-              className="mt-4 border-none bg-transparent py-6 shadow-none"
-              title={t('decisionSignals.noLatestTitle')}
-              description={t('decisionSignals.noLatestDescription')}
-              icon={<Activity className="h-6 w-6" />}
-            />
-          ) : null}
-          {latestLoading ? <p className="mt-3 text-sm text-secondary-text">{t('common.loading')}...</p> : null}
-          {latestItems.length > 0 ? (
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              {latestItems.map((item) => (
-                <DecisionSignalCard
-                  key={item.id}
-                  item={item}
-                  onSelect={(selectedItem) => setSelected({ source: 'latest', item: selectedItem })}
-                  selected={selected?.item.id === item.id}
-                />
-              ))}
-            </div>
-          ) : null}
-        </Card>
-
-        <Card title={t('decisionSignals.timelineTitle')} subtitle={t('decisionSignals.timelineDescription')} padding="md">
-          <form className="grid gap-3 md:grid-cols-5" onSubmit={handleTimelineSearch}>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={timelineFilters.market}
-              onChange={(event) => {
-                const market = event.target.value as TimelineFilters['market'];
-                timelineMarketSourceRef.current = market ? 'user' : null;
-                setTimelineFilters((current) => ({ ...current, market }));
-              }}
-              aria-label={t('decisionSignals.timelineMarket')}
-            >
-              <option value="">{t('decisionSignals.allMarkets')}</option>
-              {MARKET_OPTIONS.map((market) => (
-                <option key={market} value={market}>{getDecisionSignalMarketLabel(market, t)}</option>
-              ))}
-            </select>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={timelineFilters.range}
-              onChange={(event) => setTimelineFilters((current) => ({ ...current, range: event.target.value as TimelineRange }))}
-              aria-label={t('decisionSignals.timelineRange')}
-            >
-              <option value="30d">{t('decisionSignals.timelineRange.30d')}</option>
-              <option value="90d">{t('decisionSignals.timelineRange.90d')}</option>
-              <option value="180d">{t('decisionSignals.timelineRange.180d')}</option>
-            </select>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={timelineFilters.status}
-              onChange={(event) => setTimelineFilters((current) => ({ ...current, status: event.target.value as TimelineStatusFilter }))}
-              aria-label={t('decisionSignals.timelineStatus')}
-            >
-              <option value="all">{t('decisionSignals.timelineStatus.all')}</option>
-              <option value="active">{t('decisionSignals.timelineStatus.active')}</option>
-            </select>
-            <select
-              className="input-surface input-focus-glow h-11 rounded-xl border bg-transparent px-3 text-sm"
-              value={timelineFilters.decisionProfile}
-              onChange={(event) => setTimelineFilters((current) => ({
-                ...current,
-                decisionProfile: event.target.value as TimelineFilters['decisionProfile'],
-              }))}
-              aria-label={t('decisionSignals.timelineProfile')}
-            >
-              <option value="">{t('decisionSignals.allProfiles')}</option>
-              {REASSESS_PROFILES.map((profile) => (
-                <option key={profile} value={profile}>
-                  {t(`decisionSignals.profile.${profile}` as UiTextKey)}
-                </option>
-              ))}
-              <option value="unknown">{t('decisionSignals.profile.unknown')}</option>
-            </select>
-            <button
-              type="submit"
-              className="btn-secondary inline-flex h-11 items-center justify-center gap-2"
-              disabled={timelineLoading || !activeStockContext?.code}
-            >
-              <Search className="h-4 w-4" />
-              {t('decisionSignals.timelineSearch')}
-            </button>
-          </form>
-          <div className="mt-4">
-            {!timelineSearched ? (
-              <EmptyState
-                className="border-none bg-transparent py-6 shadow-none"
-                title={activeStockContext ? t('decisionSignals.timelineGuideTitle') : t('decisionSignals.stockContextGuideTitle')}
-                description={activeStockContext ? t('decisionSignals.timelineGuideDescription') : t('decisionSignals.stockContextGuideDescription')}
-                icon={<Activity className="h-6 w-6" />}
-              />
-            ) : (
-              <DecisionSignalTimeline
-                items={timelineItems}
-                selectedId={selected?.item.id ?? null}
-                loading={timelineLoading}
-                error={timelineError?.message ?? null}
-                truncated={timelineTruncated}
-                onSelect={(selectedItem) => setSelected({ source: 'timeline', item: selectedItem })}
-              />
-            )}
-          </div>
-        </Card>
-
-        {error ? (
-          <ApiErrorAlert
-            error={{ ...error, title: t('decisionSignals.errorTitle') }}
-            actionLabel={t('common.retry')}
-            onAction={() => void loadSignals()}
-          />
-        ) : null}
-
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-secondary-text">{t('decisionSignals.total', { total })}</p>
-          {loading ? <span className="text-xs text-secondary-text">{t('common.loading')}...</span> : null}
-        </div>
-
-        {!loading && items.length === 0 ? (
-          <EmptyState
-            title={t('decisionSignals.emptyTitle')}
-            description={t('decisionSignals.emptyDescription')}
-            icon={<Activity className="h-7 w-7" />}
-          />
-        ) : (
-          <div className="grid gap-3 xl:grid-cols-2">
-            {items.map((item) => (
-              <DecisionSignalCard
-                key={item.id}
-                item={item}
-                onSelect={(selectedItem) => setSelected({ source: 'list', item: selectedItem })}
-                selected={selected?.item.id === item.id}
-              />
-            ))}
-          </div>
-        )}
-
-        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        <DecisionSignalsListSection
+          error={error}
+          items={items}
+          loading={loading}
+          loadSignals={loadSignals}
+          page={page}
+          selected={selected}
+          setPage={setPage}
+          setSelected={setSelected}
+          t={t}
+          total={total}
+          totalPages={totalPages}
+        />
       </div>
 
-      <Drawer
-        isOpen={Boolean(selected)}
-        onClose={() => setSelected(null)}
-        title={t('decisionSignals.detailTitle')}
-        width="max-w-3xl"
-      >
-        {selected ? (
-          <div className="space-y-4">
-            {renderReassessPanel()}
-            <DecisionSignalDetails
-              item={selected.item}
-              outcomes={selectedOutcomes}
-              outcomesLoading={selectedOutcomesLoading}
-              outcomesError={selectedOutcomesError?.message ?? null}
-              feedback={selectedFeedback}
-              feedbackLoading={selectedFeedbackLoading}
-              feedbackSaving={feedbackSaving}
-              feedbackError={selectedFeedbackError?.message ?? null}
-              onFeedbackSubmit={handleFeedbackSubmit}
-              actions={STATUS_ACTIONS.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  className="btn-secondary !px-3 !py-1.5 !text-xs"
-                  onClick={() => setPendingStatus({
-                    item: selected.item,
-                    status,
-                    message: t(STATUS_ACTION_CONFIRM_KEYS[status]),
-                  })}
-                  disabled={statusUpdating || selected.item.status === status}
-                >
-                  {t(STATUS_ACTION_LABEL_KEYS[status])}
-                </button>
-              ))}
-            />
-          </div>
-        ) : null}
-      </Drawer>
-
-      {statusUpdating ? (
-        <InlineAlert
-          className="fixed bottom-5 right-5 z-[60] max-w-sm"
-          variant="info"
-          title={t('common.processing')}
-          message={t('decisionSignals.confirmStatusTitle')}
-        />
-      ) : null}
-
-      <ConfirmDialog
-        isOpen={reassessPersistConfirm}
-        title={t('decisionSignals.reassessPersistConfirmTitle')}
-        message={t('decisionSignals.reassessPersistConfirmMessage')}
-        confirmText={t('decisionSignals.reassessPersist')}
-        confirmDisabled={reassessPersisting}
-        cancelDisabled={reassessPersisting}
-        onConfirm={() => void handlePersistReassess()}
-        onCancel={() => setReassessPersistConfirm(false)}
+      <DecisionSignalsDetailDrawer
+        feedbackSaving={feedbackSaving}
+        handleFeedbackSubmit={handleFeedbackSubmit}
+        renderReassessPanel={renderReassessPanel}
+        selected={selected}
+        selectedFeedback={selectedFeedback}
+        selectedFeedbackError={selectedFeedbackError}
+        selectedFeedbackLoading={selectedFeedbackLoading}
+        selectedOutcomes={selectedOutcomes}
+        selectedOutcomesError={selectedOutcomesError}
+        selectedOutcomesLoading={selectedOutcomesLoading}
+        setPendingStatus={setPendingStatus}
+        setSelected={setSelected}
+        statusUpdating={statusUpdating}
+        t={t}
       />
 
-      <ConfirmDialog
-        isOpen={Boolean(pendingStatus)}
-        title={t('decisionSignals.confirmStatusTitle')}
-        message={pendingStatus?.message ?? ''}
-        confirmText={t('common.confirm')}
-        confirmDisabled={statusUpdating}
-        cancelDisabled={statusUpdating}
-        onConfirm={() => void handleStatusUpdate()}
-        onCancel={() => setPendingStatus(null)}
+      <DecisionSignalsDialogs
+        handlePersistReassess={handlePersistReassess}
+        handleStatusUpdate={handleStatusUpdate}
+        pendingStatus={pendingStatus}
+        reassessPersistConfirm={reassessPersistConfirm}
+        reassessPersisting={reassessPersisting}
+        setPendingStatus={setPendingStatus}
+        setReassessPersistConfirm={setReassessPersistConfirm}
+        statusUpdating={statusUpdating}
+        t={t}
       />
     </AppPage>
   );
