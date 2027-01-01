@@ -2,14 +2,15 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMe
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ChevronDown, ChevronLeft, ChevronRight, History, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, History, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { agentApi } from '../api/agent';
 import { systemConfigApi } from '../api/systemConfig';
-import { ApiErrorAlert, Badge, Button, ConfirmDialog, EmptyState, InlineAlert, ScrollArea, Tooltip } from '../components/common';
+import { ApiErrorAlert, Badge, Button, ConfirmDialog, InlineAlert, ScrollArea, Tooltip } from '../components/common';
+import { Button as UiButton } from '../components/ui/button';
+import { Checkbox } from '../components/ui/checkbox';
 import { createParsedApiError, getParsedApiError } from '../api/error';
 import type { AgentStatusResponse, SkillInfo } from '../api/agent';
-import { DashboardStateBlock } from '../components/dashboard';
 import {
   useAgentChatStore,
   type Message,
@@ -42,45 +43,16 @@ import {
   resolveMessageSkillLabels,
   type StrategyCategoryId,
 } from '../locales/strategyText';
-
-// Quick question examples shown on empty state
-type ActiveStockContext = Pick<ChatFollowUpContext, 'stock_code' | 'stock_name'>;
-
-// Quick questions are sent verbatim as the chat message. The server confirms
-// the target stock from Chinese operation words in that text, so they are not
-// translated with the UI language.
-const QUICK_QUESTIONS: Array<{
-  label: string;
-  skill: string;
-  stockContext?: ActiveStockContext;
-}> = [
-  { label: '用缠论分析茅台', skill: 'chan_theory', stockContext: { stock_code: '600519', stock_name: '贵州茅台' } },
-  { label: '波浪理论看宁德时代', skill: 'wave_theory', stockContext: { stock_code: '300750', stock_name: '宁德时代' } },
-  { label: '分析比亚迪趋势', skill: 'bull_trend', stockContext: { stock_code: '002594', stock_name: '比亚迪' } },
-  { label: '用箱体震荡分析 A 股中芯国际 688981', skill: 'box_oscillation', stockContext: { stock_code: '688981', stock_name: '中芯国际' } },
-  { label: '分析腾讯 hk00700', skill: 'bull_trend', stockContext: { stock_code: 'HK00700', stock_name: '腾讯控股' } },
-  { label: '用情绪周期分析东方财富', skill: 'emotion_cycle', stockContext: { stock_code: '300059', stock_name: '东方财富' } },
-];
-
-const MAX_SELECTED_SKILLS = 3;
-
-const isStageDoneSuccessful = (status?: string): boolean => {
-  if (!status) return true;
-  const normalized = status.trim().toLowerCase();
-  return ['completed', 'success', 'succeeded', 'done'].includes(normalized);
-};
-
-const getStageDoneLabel = (step: ProgressStep): string => {
-  const stage = step.stage || 'stage';
-  if (step.message) return step.message;
-  if (isStageDoneSuccessful(step.status)) return `${stage} completed`;
-  return `${stage} ${step.status || 'finished'}`;
-};
-
-const getPipelineBudgetSkippedLabel = (step: ProgressStep): string => {
-  if (step.message) return step.message;
-  return `${step.stage || 'pipeline'} skipped: insufficient budget`;
-};
+import { ChatEmptyState } from './chat/ChatEmptyState';
+import { ChatSessionSidebar } from './chat/ChatSessionSidebar';
+import { ChatThinkingBlock } from './chat/ChatThinkingBlock';
+import {
+  getPipelineBudgetSkippedLabel,
+  getStageDoneLabel,
+  MAX_SELECTED_SKILLS,
+  QUICK_QUESTIONS,
+  type ActiveStockContext,
+} from './chat/chatText';
 
 const ChatPage: React.FC = () => {
   const { language, t } = useUiLanguage();
@@ -802,239 +774,6 @@ const ChatPage: React.FC = () => {
     return t('common.processing');
   };
 
-  const renderThinkingBlock = (msg: Message) => {
-    if (!msg.thinkingSteps || msg.thinkingSteps.length === 0) return null;
-    const isExpanded = expandedThinking.has(msg.id);
-    const toolSteps = msg.thinkingSteps.filter((s) => s.type === 'tool_done');
-    const totalDuration = toolSteps.reduce(
-      (sum, s) => sum + (s.duration || 0),
-      0,
-    );
-    const summary = toolSteps.length === 1
-      ? t('chat.thinkingSummarySingle', { duration: totalDuration.toFixed(1) })
-      : t('chat.thinkingSummary', { count: toolSteps.length, duration: totalDuration.toFixed(1) });
-
-    return (
-      <button
-        onClick={() => toggleThinking(msg.id)}
-        className="flex items-center gap-2 text-xs text-muted-text hover:text-secondary-text transition-colors mb-2 w-full text-left"
-      >
-        <svg
-          className={`w-3 h-3 transition-transform flex-shrink-0 ${isExpanded ? 'rotate-90' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M9 5l7 7-7 7"
-          />
-        </svg>
-        <span className="flex items-center gap-1.5">
-          <span className="opacity-60">{t('chat.thinkingProcess')}</span>
-          <span className="text-muted-text/50">·</span>
-          <span className="opacity-50">{summary}</span>
-        </span>
-      </button>
-    );
-  };
-
-  const renderThinkingDetails = (steps: ProgressStep[]) => (
-    <div className="mb-3 pl-5 border-l border-border/40 space-y-1.5 animate-fade-in">
-      {steps.map((step, idx) => {
-        let statusClass = 'chat-progress-item-muted';
-        let iconClass = 'chat-progress-dot-muted';
-        let text = '';
-        if (step.type === 'thinking') {
-          text = step.message || t('chat.thinkingStep', { step: step.step ?? '' });
-          statusClass = 'chat-progress-item-thinking';
-          iconClass = 'chat-progress-dot-thinking';
-        } else if (step.type === 'tool_start') {
-          text = `${step.display_name || step.tool}...`;
-          statusClass = 'chat-progress-item-tool';
-          iconClass = 'chat-progress-dot-tool';
-        } else if (step.type === 'tool_done') {
-          text = `${step.display_name || step.tool} (${step.duration}s)`;
-          statusClass = step.success ? 'chat-progress-item-success' : 'chat-progress-item-danger';
-          iconClass = step.success ? 'chat-progress-dot-success' : 'chat-progress-dot-danger';
-        } else if (step.type === 'stage_start') {
-          text = step.message || `Starting ${step.stage || 'stage'}...`;
-          statusClass = 'chat-progress-item-thinking';
-          iconClass = 'chat-progress-dot-thinking';
-        } else if (step.type === 'stage_done') {
-          const isSuccess = isStageDoneSuccessful(step.status);
-          text = getStageDoneLabel(step);
-          statusClass = isSuccess ? 'chat-progress-item-success' : 'chat-progress-item-danger';
-          iconClass = isSuccess ? 'chat-progress-dot-success' : 'chat-progress-dot-danger';
-        } else if (step.type === 'pipeline_timeout') {
-          text = step.message || `${step.stage || 'pipeline'} timed out`;
-          statusClass = 'chat-progress-item-danger';
-          iconClass = 'chat-progress-dot-danger';
-        } else if (step.type === 'pipeline_budget_skipped') {
-          text = getPipelineBudgetSkippedLabel(step);
-          statusClass = 'chat-progress-item-muted';
-          iconClass = 'chat-progress-dot-muted';
-        } else if (step.type === 'generating') {
-          text = step.message || t('chat.generatingAnalysis');
-          statusClass = 'chat-progress-item-generating';
-          iconClass = 'chat-progress-dot-generating';
-        } else {
-          text = step.message || step.type;
-        }
-        const stepSummary =
-          step.type === 'tool_done' && typeof step.summary === 'string'
-            ? step.summary.trim()
-            : '';
-        return (
-          <div
-            key={idx}
-            className={cn('chat-progress-item', statusClass)}
-          >
-            <span className={cn('chat-progress-dot', iconClass)} />
-            <span className="leading-relaxed">
-              {text}
-              {stepSummary ? (
-                <span className="ml-1.5 font-mono text-[11px] text-muted-text/80">
-                  · {stepSummary}
-                </span>
-              ) : null}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  const renderSidebar = (collapsed: boolean) => (
-    <>
-      <div
-        className={cn(
-          'flex shrink-0 border-b border-border',
-          collapsed
-            ? 'flex-col items-center gap-1 px-1 py-2'
-            : 'items-center justify-between gap-2 px-2 py-2.5',
-        )}
-      >
-        {!collapsed ? (
-          <h2 className="text-[12px] font-medium text-muted-foreground">
-            {t('chat.historyTitle')}
-          </h2>
-        ) : null}
-        <div className={cn('flex items-center gap-1', collapsed ? 'flex-col' : '')}>
-          <button
-            type="button"
-            onClick={handleStartNewChat}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            aria-label={t('chat.newChatAria')}
-          >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSessionListCollapsed((prev) => !prev)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-border text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-            aria-label={collapsed ? t('chat.expandSessionList') : t('chat.collapseSessionList')}
-            aria-expanded={!collapsed}
-          >
-            {collapsed ? (
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-      </div>
-      {!collapsed ? (
-        <ScrollArea testId="chat-session-list-scroll" viewportClassName="p-2">
-        {sessionsLoading ? (
-          <DashboardStateBlock
-            loading
-            compact
-            title={t('chat.loadingSessions')}
-            className="rounded-lg border border-dashed border-border/70 bg-transparent"
-          />
-        ) : sessions.length === 0 ? (
-          <DashboardStateBlock
-            compact
-            title={t('chat.noSessionsTitle')}
-            description={t('chat.noSessionsDescription')}
-            className="rounded-lg border border-dashed border-border/70 bg-transparent"
-          />
-        ) : (
-          <div className="space-y-1">
-            {sessions.map((s) => (
-              <div key={s.session_id} className="session-item-row">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchSession(s.session_id)}
-                  className={`session-item ${s.session_id === sessionId ? 'active' : ''}`}
-                  aria-label={t('chat.switchSessionAria', { title: s.title })}
-                  aria-current={s.session_id === sessionId ? 'page' : undefined}
-                >
-                  <div className="indicator" />
-                  <div className="content">
-                    <span className="title">{s.title}</span>
-                    <div className="mt-0.5 flex items-center gap-2">
-                      <span className="meta">
-                        {s.message_count === 1 ? t('chat.messageCountSingle') : t('chat.messageCount', { count: s.message_count })}
-                      </span>
-                      {s.last_active && (
-                        <>
-                          <span className="separator" />
-                          <span className="meta">
-                            {new Date(s.last_active).toLocaleDateString(language === 'en' ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric' })}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  className="delete-btn"
-                  onClick={() => {
-                    setDeleteConfirmId(s.session_id);
-                  }}
-                  aria-label={t('chat.deleteSessionAria', { title: s.title })}
-                >
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                    />
-                  </svg>
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        </ScrollArea>
-      ) : null}
-    </>
-  );
-
   const selectedSkillSummary = selectedSkillIds.length > 0
     ? getSkillNames(selectedSkillIds).join(language === 'en' ? ', ' : '、')
     : t('chat.generalSkill');
@@ -1053,7 +792,18 @@ const ChatPage: React.FC = () => {
           sessionListCollapsed ? 'w-12' : 'w-60',
         )}
       >
-        {renderSidebar(sessionListCollapsed)}
+        <ChatSessionSidebar
+          collapsed={sessionListCollapsed}
+          sessions={sessions}
+          sessionsLoading={sessionsLoading}
+          sessionId={sessionId}
+          language={language}
+          t={t}
+          onStartNewChat={handleStartNewChat}
+          onToggleCollapsed={() => setSessionListCollapsed((prev) => !prev)}
+          onSwitchSession={handleSwitchSession}
+          onDeleteSession={setDeleteConfirmId}
+        />
       </div>
 
       {/* Mobile sidebar overlay */}
@@ -1067,7 +817,18 @@ const ChatPage: React.FC = () => {
             className="absolute left-0 top-0 bottom-0 flex w-72 flex-col overflow-hidden border-r border-border bg-card/95"
             onClick={(e) => e.stopPropagation()}
           >
-            {renderSidebar(false)}
+            <ChatSessionSidebar
+              collapsed={false}
+              sessions={sessions}
+              sessionsLoading={sessionsLoading}
+              sessionId={sessionId}
+              language={language}
+              t={t}
+              onStartNewChat={handleStartNewChat}
+              onToggleCollapsed={() => setSessionListCollapsed((prev) => !prev)}
+              onSwitchSession={handleSwitchSession}
+              onDeleteSession={setDeleteConfirmId}
+            />
           </div>
         </div>
       )}
@@ -1248,45 +1009,12 @@ const ChatPage: React.FC = () => {
               testId="chat-message-scroll"
             >
             {messages.length === 0 && !loading ? (
-              <div className="flex h-full items-start justify-center pt-4 md:pt-10">
-                <EmptyState
-                  framed={false}
-                  title={t('chat.startTitle')}
-                  titleClassName="text-[20px] font-semibold text-foreground max-md:text-[18px]"
-                  description={t('chat.emptyDescriptionDefault')}
-                  className="max-w-[800px]"
-                  icon={(
-                    <svg
-                      className="h-8 w-8"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                      />
-                    </svg>
-                  )}
-                  action={(
-                    <div className="chat-v2-actions mx-auto grid w-full max-w-[640px] grid-cols-1 gap-2 md:grid-cols-2">
-                      {quickQuestions.map((q, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => handleQuickQuestion(q)}
-                          disabled={!agentAvailable}
-                          className="quick-question-btn disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {q.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                />
-              </div>
+              <ChatEmptyState
+                t={t}
+                quickQuestions={quickQuestions}
+                onQuickQuestion={handleQuickQuestion}
+                agentAvailable={agentAvailable}
+              />
             ) : (
               messages.map((msg) => {
                 const skillLabel = getMessageSkillLabel(msg);
@@ -1334,11 +1062,14 @@ const ChatPage: React.FC = () => {
                         ) : null}
                       </div>
                     )}
-                    {msg.role === 'assistant' && renderThinkingBlock(msg)}
-                    {msg.role === 'assistant' &&
-                      expandedThinking.has(msg.id) &&
-                      msg.thinkingSteps &&
-                      renderThinkingDetails(msg.thinkingSteps)}
+                    {msg.role === 'assistant' && (
+                      <ChatThinkingBlock
+                        message={msg}
+                        expanded={expandedThinking.has(msg.id)}
+                        onToggle={() => toggleThinking(msg.id)}
+                        t={t}
+                      />
+                    )}
                     {msg.role === 'assistant' ? (() => {
                       const copyStatus = copyStatusByMessage[msg.id];
                       const copyLabel =
@@ -1350,22 +1081,24 @@ const ChatPage: React.FC = () => {
                       return (
                       <div className="relative">
                         <div className="chat-message-actions">
-                          <button
-                            type="button"
+                          <UiButton
+                            variant="ghost"
+                            size="xs"
                             onClick={() => copyMessageToClipboard(msg.id, msg.content)}
-                            className="chat-copy-btn"
                             aria-label={copyLabel}
+                            className="h-[1.625rem] rounded-md px-2.5 text-xs text-[var(--home-action-ai-text)]"
                           >
                             {copyLabel}
-                          </button>
-                          <button
-                            type="button"
+                          </UiButton>
+                          <UiButton
+                            variant="ghost"
+                            size="xs"
                             onClick={() => downloadMessageAsMarkdown(msg)}
-                            className="chat-copy-btn"
                             aria-label={t('chat.exportMessageAria')}
+                            className="h-[1.625rem] rounded-md px-2.5 text-xs text-[var(--home-action-ai-text)]"
                           >
                             {t('chat.exportMessage')}
-                          </button>
+                          </UiButton>
                         </div>
                         <div className="chat-prose pr-20 sm:pr-24">
                           <Markdown remarkPlugins={[remarkGfm]}>
@@ -1419,9 +1152,10 @@ const ChatPage: React.FC = () => {
                 className="pointer-events-none absolute bottom-3 right-4 z-30 md:bottom-4 md:right-6"
                 data-testid="chat-jump-bottom-anchor"
               >
-                <button
-                  type="button"
-                  className="pointer-events-auto chat-copy-btn shadow-soft-card"
+                <UiButton
+                  variant="outline"
+                  size="xs"
+                  className="pointer-events-auto h-[1.625rem] rounded-md px-2.5 text-xs shadow-soft-card"
                   onClick={() => {
                     requestScrollToBottom('smooth');
                     scrollToBottom('smooth');
@@ -1442,7 +1176,7 @@ const ChatPage: React.FC = () => {
                     />
                   </svg>
                   {t(hasNewMessagesBelow ? 'chat.jumpLatest' : 'chat.jumpToBottom')}
-                </button>
+                </UiButton>
               </div>
             )}
           </div>
@@ -1578,13 +1312,9 @@ const ChatPage: React.FC = () => {
                       </div>
                     )}
                     <label className="flex items-center gap-1.5 text-sm cursor-pointer group mt-0.5">
-                      <input
-                        type="checkbox"
-                        name="general-analysis"
-                        value=""
+                      <Checkbox
                         checked={selectedSkillIds.length === 0}
-                        onChange={() => setSelectedSkillIds([])}
-                        className="chat-skill-checkbox"
+                        onCheckedChange={() => setSelectedSkillIds([])}
                       />
                       <span
                         className={`transition-colors text-sm ${selectedSkillIds.length === 0 ? 'text-foreground font-medium' : 'text-secondary-text group-hover:text-foreground'}`}
@@ -1602,14 +1332,10 @@ const ChatPage: React.FC = () => {
                           onMouseEnter={() => setShowSkillDesc(s.id)}
                           onMouseLeave={() => setShowSkillDesc(null)}
                         >
-                          <input
-                            type="checkbox"
-                            name="skills"
-                            value={s.id}
+                          <Checkbox
                             checked={checked}
                             disabled={disabled}
-                            onChange={() => toggleSkillSelection(s.id)}
-                            className="chat-skill-checkbox"
+                            onCheckedChange={() => toggleSkillSelection(s.id)}
                           />
                           <span
                             className={`transition-colors text-sm ${checked ? 'text-foreground font-medium' : 'text-secondary-text group-hover:text-foreground'}`}
