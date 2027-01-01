@@ -9,7 +9,7 @@ const rows = [
 ];
 
 test('watchlist signals stay readable and accessible at sidebar widths', async ({ page }, testInfo) => {
-  await page.route('**/src/main.tsx', (route) => route.fulfill({
+  await page.route('**/src/main.tsx*', (route) => route.fulfill({
     contentType: 'application/javascript',
     body: `
       import React from '/node_modules/.vite/deps/react.js';

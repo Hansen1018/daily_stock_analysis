@@ -4,9 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { SidebarNav } from '../SidebarNav';
 
 const mockLogout = vi.fn().mockResolvedValue(undefined);
-const mockThemeToggle = vi.fn(({ collapsed }: { collapsed?: boolean }) => (
-  <button type="button">{collapsed ? '切换主题(折叠)' : '切换主题'}</button>
-));
 
 const completionBadgeState = { value: true };
 
@@ -20,10 +17,6 @@ vi.mock('../../../contexts/AuthContext', () => ({
 vi.mock('../../../stores/agentChatStore', () => ({
   useAgentChatStore: (selector: (state: { completionBadge: boolean }) => unknown) =>
     selector({ completionBadge: completionBadgeState.value }),
-}));
-
-vi.mock('../../theme/ThemeToggle', () => ({
-  ThemeToggle: (props: { collapsed?: boolean }) => mockThemeToggle(props),
 }));
 
 describe('SidebarNav', () => {
@@ -58,19 +51,81 @@ describe('SidebarNav', () => {
     );
 
     expect(screen.queryByTestId('chat-completion-badge')).not.toBeInTheDocument();
+
+    completionBadgeState.value = true;
   });
 
-  it('renders the collapsed theme toggle variant when the sidebar is collapsed', () => {
+  it('renders labels and group titles in the expanded sidebar', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
-        <SidebarNav collapsed />
+        <SidebarNav variant="rail" expanded />
       </MemoryRouter>,
     );
 
-    expect(mockThemeToggle).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'nav', collapsed: true }),
+    const homeLink = screen.getByRole('link', { name: '首页' });
+    expect(homeLink).toHaveClass('dsa-side-link', 'font-medium');
+    expect(homeLink.querySelector('span')).not.toHaveClass('sr-only');
+    expect(screen.getByText('分析流程')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '折叠侧边栏' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('renders the collapsed rail with icon-only links, separators, and pinned settings', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SidebarNav variant="rail" />
+      </MemoryRouter>,
     );
-    expect(screen.getByRole('button', { name: '切换主题(折叠)' })).toBeInTheDocument();
+
+    const homeLink = screen.getByRole('link', { name: '首页' });
+    expect(homeLink.querySelector('span')).toHaveClass('sr-only');
+    expect(screen.queryByText('分析流程')).not.toBeInTheDocument();
+    expect(document.querySelector('.dsa-sidebar-rail')).toBeInTheDocument();
+
+    const nav = screen.getByRole('navigation', { name: '主导航' });
+    expect(nav).toHaveClass('min-h-0', 'overflow-y-auto');
+    const settings = screen.getByRole('link', { name: '设置' });
+    expect(settings).toHaveClass('shrink-0');
+    expect(settings.closest('.dsa-side-pinned')).toBeInTheDocument();
+    expect(nav).not.toContainElement(settings);
+    expect(nav).not.toContainElement(screen.getByRole('button', { name: '退出' }));
+
+    const toggle = screen.getByRole('button', { name: '展开侧边栏' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-controls', 'desktop-sidebar');
+  });
+
+  it('toggles the rail through the header button and shows the expanded label', () => {
+    const onToggleExpanded = vi.fn();
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <SidebarNav variant="rail" expanded={false} onToggleExpanded={onToggleExpanded} />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '展开侧边栏' }));
+    expect(onToggleExpanded).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MemoryRouter initialEntries={['/chat']}>
+        <SidebarNav variant="rail" expanded onToggleExpanded={onToggleExpanded} />
+      </MemoryRouter>,
+    );
+
+    const collapse = screen.getByRole('button', { name: '折叠侧边栏' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(collapse);
+    expect(onToggleExpanded).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the route label tooltip for collapsed rail links', async () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <SidebarNav variant="rail" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.focus(screen.getByRole('link', { name: '选股' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('选股');
   });
 
   it('renders the alerts navigation item and marks it active', () => {
@@ -107,16 +162,6 @@ describe('SidebarNav', () => {
     const link = screen.getByRole('link', { name: '数据中心' });
     expect(link).toHaveAttribute('href', '/data');
     expect(link).toHaveClass('font-medium');
-  });
-
-  it('keeps rail controls outside the scrollable navigation links', () => {
-    render(<MemoryRouter><SidebarNav variant="rail" /></MemoryRouter>);
-
-    const nav = screen.getByRole('navigation', { name: '主导航' });
-    expect(nav).toHaveClass('min-h-0', 'overflow-y-auto');
-    expect(nav).not.toContainElement(screen.getByRole('button', { name: '退出' }));
-    expect(nav).not.toContainElement(screen.getByRole('button', { name: '切换主题' }));
-    expect(screen.getByRole('link', { name: '设置' })).toHaveClass('shrink-0');
   });
 
   it.each(['/settings?category=system', '/settings/'])(

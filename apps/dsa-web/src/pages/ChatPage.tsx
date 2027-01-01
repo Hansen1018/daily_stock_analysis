@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMe
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ChevronDown, History, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, History, SlidersHorizontal } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { agentApi } from '../api/agent';
 import { systemConfigApi } from '../api/systemConfig';
@@ -10,7 +10,6 @@ import { ApiErrorAlert, Badge, Button, ConfirmDialog, EmptyState, InlineAlert, S
 import { createParsedApiError, getParsedApiError } from '../api/error';
 import type { AgentStatusResponse, SkillInfo } from '../api/agent';
 import { DashboardStateBlock } from '../components/dashboard';
-import { AnalysisFlowNav } from '../components/layout/AnalysisFlowNav';
 import {
   useAgentChatStore,
   type Message,
@@ -96,6 +95,7 @@ const ChatPage: React.FC = () => {
   const [expandedThinking, setExpandedThinking] = useState<Set<string>>(new Set());
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sessionListCollapsed, setSessionListCollapsed] = useState(false);
   const [sending, setSending] = useState(false);
   const [isFollowUpContextLoading, setIsFollowUpContextLoading] = useState(false);
   const [sendToast, setSendToast] = useState<{
@@ -907,52 +907,76 @@ const ChatPage: React.FC = () => {
     </div>
   );
 
-  const sidebarContent = (
+  const renderSidebar = (collapsed: boolean) => (
     <>
-      <div className="flex items-center justify-between border-b border-white/5 bg-white/2 p-3.5">
-        <h2 className="text-sm font-semibold text-cyan uppercase tracking-[0.2em] flex items-center gap-2">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          {t('chat.historyTitle')}
-        </h2>
-        <button
-          onClick={handleStartNewChat}
-          className="rounded-lg p-1.5 text-muted-text transition-all hover:bg-white/10 hover:text-foreground"
-          aria-label={t('chat.newChatAria')}
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+      <div
+        className={cn(
+          'flex shrink-0 border-b border-border',
+          collapsed
+            ? 'flex-col items-center gap-1 px-1 py-2'
+            : 'items-center justify-between gap-2 px-2 py-2.5',
+        )}
+      >
+        {!collapsed ? (
+          <h2 className="text-[12px] font-medium text-muted-foreground">
+            {t('chat.historyTitle')}
+          </h2>
+        ) : null}
+        <div className={cn('flex items-center gap-1', collapsed ? 'flex-col' : '')}>
+          <button
+            type="button"
+            onClick={handleStartNewChat}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            aria-label={t('chat.newChatAria')}
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-        </button>
+            <svg
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSessionListCollapsed((prev) => !prev)}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-border text-muted-foreground transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            aria-label={collapsed ? t('chat.expandSessionList') : t('chat.collapseSessionList')}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
-      <ScrollArea testId="chat-session-list-scroll" viewportClassName="p-3">
+      {!collapsed ? (
+        <ScrollArea testId="chat-session-list-scroll" viewportClassName="p-2">
         {sessionsLoading ? (
           <DashboardStateBlock
             loading
             compact
             title={t('chat.loadingSessions')}
-            className="rounded-2xl border border-dashed border-border/50 bg-surface/30"
+            className="rounded-lg border border-dashed border-border/70 bg-transparent"
           />
         ) : sessions.length === 0 ? (
           <DashboardStateBlock
             compact
             title={t('chat.noSessionsTitle')}
             description={t('chat.noSessionsDescription')}
-            className="rounded-2xl border border-dashed border-border/50 bg-surface/30"
+            className="rounded-lg border border-dashed border-border/70 bg-transparent"
           />
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-1">
             {sessions.map((s) => (
               <div key={s.session_id} className="session-item-row">
                 <button
@@ -1006,7 +1030,8 @@ const ChatPage: React.FC = () => {
             ))}
           </div>
         )}
-      </ScrollArea>
+        </ScrollArea>
+      ) : null}
     </>
   );
 
@@ -1017,11 +1042,18 @@ const ChatPage: React.FC = () => {
   return (
     <div
       data-testid="chat-workspace"
-      className="mx-auto flex h-[calc(100vh-5rem)] w-full min-w-0 max-w-7xl gap-4 overflow-hidden sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-4.5rem)]"
+      className="mx-auto flex h-[calc(100dvh-68px)] w-full min-w-0 max-w-7xl gap-0 overflow-hidden sm:h-[calc(100dvh-76px)] md:gap-3 lg:h-[calc(100dvh-84px)]"
     >
       {/* Desktop sidebar */}
-      <div className="hidden h-full w-64 flex-shrink-0 flex-col overflow-hidden rounded-[1.25rem] border border-white/8 bg-card/82 shadow-soft-card md:flex">
-        {sidebarContent}
+      <div
+        data-testid="chat-session-list"
+        data-collapsed={sessionListCollapsed ? 'true' : 'false'}
+        className={cn(
+          'chat-v2-session-list hidden h-full flex-shrink-0 flex-col overflow-hidden border-r border-border bg-transparent md:flex',
+          sessionListCollapsed ? 'w-12' : 'w-60',
+        )}
+      >
+        {renderSidebar(sessionListCollapsed)}
       </div>
 
       {/* Mobile sidebar overlay */}
@@ -1032,10 +1064,10 @@ const ChatPage: React.FC = () => {
         >
           <div className="page-drawer-overlay absolute inset-0" />
           <div
-            className="absolute left-0 top-0 bottom-0 w-72 flex flex-col glass-card overflow-hidden border-r border-white/10 bg-card/90 shadow-2xl"
+            className="absolute left-0 top-0 bottom-0 flex w-72 flex-col overflow-hidden border-r border-border bg-card/95"
             onClick={(e) => e.stopPropagation()}
           >
-            {sidebarContent}
+            {renderSidebar(false)}
           </div>
         </div>
       )}
@@ -1054,41 +1086,42 @@ const ChatPage: React.FC = () => {
 
       {/* Main chat area */}
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="mb-4 flex-shrink-0 space-y-3">
-          <AnalysisFlowNav />
-          <div className="flex items-start justify-between gap-2 sm:gap-4">
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="md:hidden -ml-1 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-normal hover:bg-hover transition-colors text-secondary-text hover:text-foreground"
-                aria-label={t('chat.historyTitle')}
-              >
-                <History className="h-4 w-4" aria-hidden="true" />
-                <span aria-hidden="true">{t('chat.historyTitle')}</span>
-              </button>
-              <svg
-                className="hidden h-6 w-6 text-cyan sm:block"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
-                />
-              </svg>
-              <span className="whitespace-nowrap">{t('chat.title')}</span>
-              {agentStatus ? (
-                <Badge
-                  variant={agentStatus.errorCode === 'backend_removed' ? 'warning' : 'history'}
-                  size="sm"
+        <header className="chat-v2-header mb-2 flex-shrink-0 space-y-2">
+          <div className="mx-auto w-full max-w-[800px] px-4 md:px-0">
+            <div className="flex items-start justify-between gap-2 sm:gap-4">
+              <h1 className="flex flex-wrap items-center gap-2 text-[22px] font-bold text-foreground">
+                <button
+                  type="button"
+                  onClick={() => setSidebarOpen(true)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-border text-secondary-text transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring md:hidden"
+                  aria-label={t('chat.historyTitle')}
                 >
-                  {t(agentStatus.errorCode === 'backend_removed' ? 'settings.agentBackendRemovedLabel' : 'chat.defaultBackendBadge')}
-                </Badge>
-              ) : null}
-            </h1>
+                  <History className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <svg
+                  className="hidden h-5 w-5 text-cyan sm:block"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+                  />
+                </svg>
+                <span className="whitespace-nowrap">{t('chat.title')}</span>
+                {agentStatus ? (
+                  <Badge
+                    variant={agentStatus.errorCode === 'backend_removed' ? 'warning' : 'history'}
+                    size="sm"
+                  >
+                    {t(agentStatus.errorCode === 'backend_removed' ? 'settings.agentBackendRemovedLabel' : 'chat.defaultBackendBadge')}
+                  </Badge>
+                ) : null}
+              </h1>
             {messages.length > 0 && (
               <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
                 <Tooltip content={t('chat.exportSessionTooltip')}>
@@ -1184,21 +1217,24 @@ const ChatPage: React.FC = () => {
                 </Tooltip>
               </div>
             )}
+            </div>
           </div>
-          <p className="text-secondary-text text-sm">
+          <p className="mx-auto w-full max-w-[800px] px-4 text-secondary-text text-sm md:px-0">
             {t('chat.introDefault')}
           </p>
           {sendToast ? (
-            <InlineAlert
-              variant={sendToast.type === 'success' ? 'success' : 'danger'}
-              title={sendToast.type === 'success' ? t('chat.sendSuccessTitle') : t('chat.sendFailedTitle')}
-              message={sendToast.rawMessage || t(sendToast.messageKey)}
-              className="max-w-md rounded-xl px-3 py-2 text-xs shadow-none"
-            />
+            <div className="mx-auto w-full max-w-[800px] px-4 md:px-0">
+              <InlineAlert
+                variant={sendToast.type === 'success' ? 'success' : 'danger'}
+                title={sendToast.type === 'success' ? t('chat.sendSuccessTitle') : t('chat.sendFailedTitle')}
+                message={sendToast.rawMessage || t(sendToast.messageKey)}
+                className="rounded-xl px-3 py-2 text-xs shadow-none"
+              />
+            </div>
           ) : null}
         </header>
 
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden border border-white/6 bg-card/78 glass-card">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden">
           {/* Messages */}
           <div
             className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -1208,15 +1244,17 @@ const ChatPage: React.FC = () => {
               className="relative z-10 flex-1"
               viewportRef={messagesViewportRef}
               onScroll={handleMessagesScroll}
-              viewportClassName="space-y-6 p-4 md:p-6"
+              viewportClassName="chat-v2-message-scroll space-y-6 py-4"
               testId="chat-message-scroll"
             >
             {messages.length === 0 && !loading ? (
-              <div className="flex h-full items-center justify-center">
+              <div className="flex h-full items-start justify-center pt-4 md:pt-10">
                 <EmptyState
+                  framed={false}
                   title={t('chat.startTitle')}
+                  titleClassName="text-[20px] font-semibold text-foreground max-md:text-[18px]"
                   description={t('chat.emptyDescriptionDefault')}
-                  className="max-w-2xl border-dashed bg-card/55"
+                  className="max-w-[800px]"
                   icon={(
                     <svg
                       className="h-8 w-8"
@@ -1233,10 +1271,11 @@ const ChatPage: React.FC = () => {
                     </svg>
                   )}
                   action={(
-                    <div className="flex max-w-lg flex-wrap justify-center gap-2">
+                    <div className="chat-v2-actions mx-auto grid w-full max-w-[640px] grid-cols-1 gap-2 md:grid-cols-2">
                       {quickQuestions.map((q, i) => (
                         <button
                           key={i}
+                          type="button"
                           onClick={() => handleQuickQuestion(q)}
                           disabled={!agentAvailable}
                           className="quick-question-btn disabled:cursor-not-allowed disabled:opacity-60"
@@ -1410,10 +1449,10 @@ const ChatPage: React.FC = () => {
 
           {/* Input area */}
           <div
-            className="border-t border-white/6 bg-card/88 p-4 md:p-6 relative z-20"
+            className="chat-v2-input-region sticky bottom-0 z-20 shrink-0 bg-transparent px-0 pb-3 pt-2"
             data-testid="chat-input-region"
           >
-            <div className="space-y-3">
+            <div className="chat-v2-input-inner mx-auto w-full max-w-[800px] space-y-3 px-4 md:px-0">
               {chatError ? <ApiErrorAlert error={chatError.code === 'backend_removed'
                 ? { ...chatError, title: t('settings.agentBackendRemovedLabel'), message: t('settings.agentBackendRemoved') }
                 : chatError} /> : null}
@@ -1626,7 +1665,7 @@ const ChatPage: React.FC = () => {
                   placeholder={t('chat.inputPlaceholder')}
                   disabled={loading || !agentAvailable}
                   rows={1}
-                  className="input-surface input-focus-glow flex-1 min-h-[44px] max-h-[200px] rounded-xl border bg-transparent px-4 py-2.5 text-sm transition-all focus:outline-none resize-none disabled:cursor-not-allowed disabled:opacity-60"
+                  className="input-surface input-focus-glow flex-1 min-h-[56px] max-h-[200px] rounded-[8px] border bg-transparent px-4 py-2.5 text-sm transition-all focus:outline-none resize-none disabled:cursor-not-allowed disabled:opacity-60"
                   style={{ height: 'auto' }}
                   onInput={(e) => {
                     const t = e.target as HTMLTextAreaElement;
@@ -1639,7 +1678,7 @@ const ChatPage: React.FC = () => {
                     onClick={() => handleSend()}
                     disabled={!input.trim() || loading || !agentAvailable}
                     isLoading={loading}
-                    className="btn-primary flex-shrink-0"
+                    className="btn-primary flex-shrink-0 rounded-[8px]"
                   >
                     {t('chat.send')}
                   </Button>

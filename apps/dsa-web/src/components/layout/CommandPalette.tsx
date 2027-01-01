@@ -234,7 +234,7 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-border/80 bg-card shadow-2xl"
+        className="w-full max-w-xl overflow-hidden rounded-[8px] border border-border bg-card"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border/70 px-4 py-3">
@@ -279,7 +279,7 @@ const CommandPaletteDialog: React.FC<{ onClose: () => void }> = ({ onClose }) =>
                   type="button"
                   onClick={() => executeItem(item.to)}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-[6px] px-3 py-2.5 text-left transition-colors ${
                     active
                       ? 'bg-[hsl(var(--primary))/0.14] text-foreground'
                       : 'text-secondary-text hover:bg-hover/60 hover:text-foreground'

@@ -2884,7 +2884,7 @@ const HomePage: React.FC = () => {
   return (
     <div
       data-testid="home-dashboard"
-      className="flex h-[calc(100vh-5rem)] w-full flex-col overflow-hidden md:flex-row sm:h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-2rem)]"
+      className="flex h-[calc(100dvh-68px)] w-full flex-col overflow-hidden md:flex-row sm:h-[calc(100dvh-76px)] lg:h-[calc(100dvh-84px)]"
     >
       <div className="flex-1 flex flex-col min-h-0 min-w-0 max-w-full lg:max-w-7xl mx-auto w-full">
         <h1 className="sr-only">{t('layout.route.home.title')}</h1>
