@@ -48,7 +48,7 @@ export const StockScreeningFormSection: React.FC<StockScreeningFormSectionProps>
   strategyLoadError,
   visibleStrategies,
 }) => (
-  <section className="rounded-2xl border border-cyan/35 bg-card/95 p-4 shadow-soft-card">
+  <section className="rounded-2xl border border-border bg-card/95 p-4 shadow-soft-card">
     <div className="mb-4 flex items-start justify-between gap-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <SlidersHorizontal className="h-4 w-4 text-cyan" />

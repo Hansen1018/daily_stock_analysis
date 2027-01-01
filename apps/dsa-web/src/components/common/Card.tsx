@@ -1,5 +1,6 @@
 import type React from 'react';
 import { cn } from '../../utils/cn';
+import { Card as ShadcnCard } from '../ui/card';
 
 interface CardProps {
   title?: string;
@@ -13,7 +14,8 @@ interface CardProps {
 }
 
 /**
- * Card component with terminal-inspired variants and optional hover styling.
+ * Compatibility wrapper around the shadcn Card primitive.
+ * Legacy variant names are accepted but share the same shadcn card surface.
  */
 export const Card: React.FC<CardProps> = ({
   title,
@@ -32,34 +34,13 @@ export const Card: React.FC<CardProps> = ({
     lg: 'p-6',
   };
 
-  const variantStyles = {
-    default: 'terminal-card',
-    bordered: 'terminal-card',
-    gradient: 'gradient-border-card',
-  };
-
   const hoverStyles = hoverable ? 'terminal-card-hover cursor-pointer' : '';
 
-  if (variant === 'gradient') {
-    return (
-      <div className={cn(variantStyles.gradient, className)} style={style}>
-        <div className={cn('gradient-border-card-inner', paddingStyles[padding])}>
-          {(title || subtitle) && (
-            <div className="mb-3">
-              {subtitle ? <span className="label-uppercase">{subtitle}</span> : null}
-              {title ? <h2 className="mt-1 text-lg font-semibold text-foreground">{title}</h2> : null}
-            </div>
-          )}
-          {children}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div
+    <ShadcnCard
       style={style}
-      className={cn('rounded-2xl', variantStyles[variant], hoverStyles, paddingStyles[padding], className)}
+      data-variant={variant}
+      className={cn('terminal-card block gap-0 rounded-2xl', paddingStyles[padding], hoverStyles, className)}
     >
       {(title || subtitle) && (
         <div className="mb-3">
@@ -68,6 +49,6 @@ export const Card: React.FC<CardProps> = ({
         </div>
       )}
       {children}
-    </div>
+    </ShadcnCard>
   );
 };
