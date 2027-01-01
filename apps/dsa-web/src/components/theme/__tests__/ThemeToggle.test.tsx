@@ -34,4 +34,20 @@ describe('ThemeToggle', () => {
     expect(screen.getByRole('menuitemradio', { name: '深色' })).toBeInTheDocument();
     expect(screen.getByRole('menuitemradio', { name: '跟随系统' })).toBeInTheDocument();
   });
+
+  it('toggles directly in the topbar variant without opening a menu', async () => {
+    render(
+      <ThemeProvider>
+        <ThemeToggle variant="topbar" />
+      </ThemeProvider>
+    );
+
+    const button = await screen.findByRole('button', { name: /切换主题，当前/ });
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(button);
+
+    await screen.findByRole('button', { name: '切换主题，当前浅色' });
+    expect(screen.queryByRole('menu', { name: '主题模式' })).not.toBeInTheDocument();
+  });
 });

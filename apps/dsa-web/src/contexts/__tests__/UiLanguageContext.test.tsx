@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   UiLanguageProvider,
@@ -155,5 +155,41 @@ describe('UiLanguageContext', () => {
     unmount();
 
     expect(document.documentElement.lang).toBe('fr');
+  });
+
+  it('uses an accessible language menu in the topbar variant with escape and outside-click handling', () => {
+    localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, 'zh');
+
+    render(
+      <UiLanguageProvider>
+        <UiLanguageToggle variant="topbar" />
+      </UiLanguageProvider>
+    );
+
+    const trigger = screen.getByRole('button', { name: '切换界面语言' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu', { name: '界面语言' })).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu', { name: '界面语言' });
+    expect(screen.getByRole('menuitemradio', { name: '中文' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('menu', { name: '界面语言' })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menu', { name: '界面语言' })).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole('menu', { name: '界面语言' })).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    fireEvent.click(within(screen.getByRole('menu', { name: '界面语言' })).getByRole('menuitemradio', { name: 'English' }));
+    expect(localStorage.getItem(UI_LANGUAGE_STORAGE_KEY)).toBe('en');
+    expect(screen.getByRole('button', { name: 'Switch UI language' })).toBeInTheDocument();
+    expect(screen.queryByRole('menu', { name: 'Interface language' })).not.toBeInTheDocument();
+    expect(menu).not.toBeInTheDocument();
   });
 });

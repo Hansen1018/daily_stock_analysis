@@ -106,24 +106,51 @@ test('short desktop rail keeps settings and controls reachable', async ({ page }
   });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/data');
+
   const rail = page.getByRole('complementary', { name: '桌面侧边导航' });
+  await expect(rail).toHaveClass(/w-\[60px\]/);
   await expect(rail.getByRole('link', { name: '选股', exact: true })).toBeVisible();
+
   const nav = rail.getByRole('navigation', { name: '主导航' });
-  await expect.poll(() => nav.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
-  const pageScroll = await page.evaluate(() => window.scrollY);
-  await nav.evaluate((element) => { element.scrollTop = element.scrollHeight; });
   const settings = rail.getByRole('link', { name: '设置', exact: true });
+  const logout = rail.getByRole('button', { name: '退出', exact: true });
+  await expect(nav).not.toContainText('设置');
   await expect(settings).toBeInViewport();
-  await expect(rail.getByRole('button', { name: '退出', exact: true })).toBeInViewport();
-  await rail.getByRole('button', { name: '切换主题', exact: true }).click();
-  const themeMenu = rail.getByRole('menu', { name: '主题模式' });
-  await expect(themeMenu).toBeInViewport();
-  await themeMenu.getByRole('menuitemradio', { name: '深色', exact: true }).click();
-  await rail.getByRole('button', { name: '退出', exact: true }).click();
+  await expect(logout).toBeInViewport();
+
+  const topbar = page.getByTestId('topbar');
+  const themeToggle = topbar.getByRole('button', { name: /切换主题，当前/ });
+  await expect(themeToggle).toHaveAttribute('aria-pressed', 'true');
+  await themeToggle.click();
+  await expect(topbar.getByRole('button', { name: '切换主题，当前浅色', exact: true })).toBeVisible();
+  await expect(page.getByRole('menu', { name: '主题模式' })).toHaveCount(0);
+  await topbar.getByRole('button', { name: '切换主题，当前浅色', exact: true }).click();
+  await expect(themeToggle).toBeVisible();
+
+  const languageToggle = topbar.getByRole('button', { name: '切换界面语言', exact: true });
+  await languageToggle.click();
+  const languageMenu = page.getByRole('menu', { name: '界面语言' });
+  await expect(languageMenu).toBeInViewport();
+  await languageMenu.getByRole('menuitemradio', { name: 'English', exact: true }).click();
+  await expect(topbar.getByRole('button', { name: 'Switch UI language', exact: true })).toBeVisible();
+  await topbar.getByRole('button', { name: 'Switch UI language', exact: true }).click();
+  await page.getByRole('menu', { name: 'UI language' })
+    .getByRole('menuitemradio', { name: '中文', exact: true })
+    .click();
+  await expect(topbar.getByRole('button', { name: '切换界面语言', exact: true })).toBeVisible();
+
+  await rail.getByRole('button', { name: '展开侧边栏', exact: true }).click();
+  await expect(rail).toHaveClass(/w-\[240px\]/);
+  await expect(rail.getByText('分析流程', { exact: true })).toBeVisible();
+  await expect(settings).toBeInViewport();
+  await rail.getByRole('button', { name: '折叠侧边栏', exact: true }).click();
+  await expect(rail).toHaveClass(/w-\[60px\]/);
+
+  logout.click();
   await expect(page.getByRole('heading', { name: '退出登录', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '取消', exact: true }).click();
   await expect(page.getByRole('heading', { name: '退出登录', exact: true })).toHaveCount(0);
-  expect(await page.evaluate(() => window.scrollY)).toBe(pageScroll);
+
   const screenshot = testInfo.outputPath('data-center-short-desktop-1280x720.png');
   await page.screenshot({ path: screenshot, animations: 'disabled' });
   await testInfo.attach('short-desktop-controls', { path: screenshot, contentType: 'image/png' });

@@ -30,6 +30,7 @@ _BUILD_INPUT_FILES = (
     "eslint.config.js",
     "postcss.config.js",
     "tailwind.config.js",
+    "components.json",
     "index.html",
 )
 _BUILD_INPUT_DIRS = ("src", "public")

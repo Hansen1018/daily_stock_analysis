@@ -104,7 +104,7 @@ export const MarketReviewRegionSelector: React.FC<MarketReviewRegionSelectorProp
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
         aria-controls={menuOpen ? 'market-review-region-menu' : undefined}
-        aria-label={t('home.marketRegionSelector')}
+        aria-label={`${t('home.marketRegionSelector')} ${triggerLabel}`}
         onClick={() => setOpen((current) => !current)}
         className={cn(
           'flex h-10 w-full min-w-0 items-center gap-2 rounded-xl border border-subtle bg-surface/60 px-3 text-left text-xs text-secondary-text transition-colors',

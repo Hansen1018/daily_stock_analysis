@@ -24,6 +24,7 @@ const buildInputFiles = [
   'eslint.config.js',
   'postcss.config.js',
   'tailwind.config.js',
+  'components.json',
   'index.html',
 ]
 const buildInputDirectories = ['src', 'public']
@@ -232,6 +233,11 @@ export const createViteConfig = (
       __APP_REVISION__: JSON.stringify(appRevision),
       __APP_BUILD_TIME__: JSON.stringify(buildTime),
       ...(forceSameOriginApi ? { 'import.meta.env.VITE_API_URL': JSON.stringify('') } : {}),
+    },
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, './src'),
+      },
     },
     plugins: [
       ...(forceSameOriginApi ? [sameOriginSmokeApiPlugin()] : []),

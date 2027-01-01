@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { UiLanguageProvider, useUiLanguage } from './contexts/UiLanguageContext';
 import { useAgentChatStore } from './stores/agentChatStore';
 import { resolveLoginRedirect } from './utils/loginRedirect';
+import { APP_ROUTES, type AppRouteId } from './routes';
 import './App.css';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -87,17 +88,24 @@ const AppContent: React.FC = () => {
   );
 };
 
+const ROUTE_PAGES: Record<AppRouteId, React.LazyExoticComponent<React.ComponentType>> = {
+  home: HomePage,
+  chat: ChatPage,
+  screening: StockScreeningPage,
+  portfolio: PortfolioPage,
+  'decision-signals': DecisionSignalsPage,
+  backtest: BacktestPage,
+  alerts: AlertsPage,
+  data: DataCenterPage,
+  usage: TokenUsagePage,
+  settings: SettingsPage,
+};
+
 const routeChildren = [
-  { path: '/', element: <HomePage /> },
-  { path: '/chat', element: <ChatPage /> },
-  { path: '/portfolio', element: <PortfolioPage /> },
-  { path: '/decision-signals', element: <DecisionSignalsPage /> },
-  { path: '/screening', element: <StockScreeningPage /> },
-  { path: '/data', element: <DataCenterPage /> },
-  { path: '/backtest', element: <BacktestPage /> },
-  { path: '/alerts', element: <AlertsPage /> },
-  { path: '/usage', element: <TokenUsagePage /> },
-  { path: '/settings', element: <SettingsPage /> },
+  ...APP_ROUTES.map((route) => {
+    const Page = ROUTE_PAGES[route.key];
+    return { path: route.to, element: <Page /> };
+  }),
   { path: '*', element: <NotFoundPage /> },
 ];
 

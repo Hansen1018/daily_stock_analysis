@@ -74,7 +74,7 @@ export const DesktopUpdateIndicator: React.FC = () => {
         <button
           type="button"
           className={cn(
-            'relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border/70 bg-card/85 text-secondary-text shadow-soft-card backdrop-blur-md transition-colors hover:bg-hover hover:text-foreground',
+            'topbar-icon-btn relative h-8 w-8',
             open ? 'border-border text-foreground' : '',
           )}
           aria-label={t('layout.desktopUpdateEntry')}
@@ -103,7 +103,7 @@ export const DesktopUpdateIndicator: React.FC = () => {
         <div
           role="dialog"
           aria-label={t('layout.desktopUpdateEntry')}
-          className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-border/70 bg-card/95 p-3 shadow-soft-card backdrop-blur-xl"
+          className="absolute right-0 z-50 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-[8px] border border-border bg-popover p-3 text-popover-foreground shadow-lg"
         >
           <div className="space-y-1">
             <p className="text-sm font-semibold text-foreground">

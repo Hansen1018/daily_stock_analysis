@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @config "../tailwind.config.js";
 /* Tailwind v4 strategy: keep theme extensions in tailwind.config.js via @config until a dedicated @theme/@utility migration. */
 
@@ -23,30 +24,30 @@
 
   /* HSL tokens used by Tailwind-based components */
 
-  --background: 216 33% 97%;
-  --foreground: 228 35% 12%;
+  --background: 0 0% 100%;
+  --foreground: 240 10% 4%;
   --card: 0 0% 100%;
-  --card-foreground: 228 35% 12%;
+  --card-foreground: 240 10% 4%;
   --popover: 0 0% 100%;
-  --popover-foreground: 228 35% 12%;
-  --primary: 193 100% 43%;
-  --primary-foreground: 216 33% 97%;
-  --secondary: 214 32% 91%;
-  --secondary-foreground: 228 35% 16%;
-  --muted: 214 30% 94%;
-  --muted-foreground: 224 12% 42%;
-  --accent: 214 32% 93%;
-  --accent-foreground: 228 35% 16%;
+  --popover-foreground: 240 10% 4%;
+  --primary: 224.4 87% 48.2%;
+  --primary-foreground: 213.8 96.5% 96.8%;
+  --secondary: 240 5% 96%;
+  --secondary-foreground: 240 6% 10%;
+  --muted: 240 5% 96%;
+  --muted-foreground: 240 4% 45%;
+  --accent: 240 5% 96%;
+  --accent-foreground: 240 6% 10%;
   --destructive: 349 82% 56%;
   --destructive-foreground: 210 33% 98%;
-  --border: 217 28% 84%;
-  --input: 217 28% 84%;
-  --ring: 193 100% 43%;
+  --border: 240 6% 90%;
+  --input: 240 6% 90%;
+  --ring: 224.4 87% 48.2%;
   --radius: 1rem;
   --elevated: 0 0% 100%;
-  --hover: 214 29% 90%;
-  --secondary-text: 224 18% 28%;
-  --muted-text: 224 12% 35%;
+  --hover: 240 5% 93%;
+  --secondary-text: 240 5% 26%;
+  --muted-text: 240 4% 34%;
 
   --color-cyan: hsl(var(--primary));
   --color-cyan-dim: hsl(var(--primary) / 0.8);
@@ -61,7 +62,7 @@
   --color-danger-alert-border: 349 82% 56%;
   --color-danger-alert-bg: 349 82% 56%;
   /* Tailwind-compatible accent colors (Light theme) */
-  --color-cyan-400: 188 78% 41%;
+  --color-cyan-400: var(--primary);
   --color-emerald-400: 152 69% 40%;
   --color-red-400: 0 90% 55%;
   --color-amber-400: 37 92% 50%;
@@ -133,7 +134,7 @@
   --nav-brand-shadow: hsl(var(--primary) / 0.2);
 
   /* Shell Sidebar Custom */
-  --shell-sidebar-border: hsl(193 100% 43% / 0.35);
+  --shell-sidebar-border: hsl(var(--primary) / 0.35);
 
   /* Home page related (using HSL format) */
   --home-loading-ring-track: hsl(var(--primary) / 0.2);
@@ -162,25 +163,25 @@
   --home-strategy-stop: hsl(346 100% 63%);
   --home-strategy-take: hsl(38 100% 52%);
   --home-panel-border: hsl(218 24% 82% / 0.92);
-  --home-panel-border-hover: hsl(193 100% 43% / 0.2);
-  --home-panel-border-selected: hsl(193 100% 43% / 0.34);
-  --home-panel-gradient-start: hsl(193 100% 43% / 0.1);
+  --home-panel-border-hover: hsl(var(--primary) / 0.2);
+  --home-panel-border-selected: hsl(var(--primary) / 0.34);
+  --home-panel-gradient-start: hsl(var(--primary) / 0.1);
   --home-panel-gradient-mid: hsl(247 84% 66% / 0.08);
   --home-panel-gradient-end: hsl(218 22% 78% / 0.08);
   --home-panel-selected-shadow:
-    0 0 0 1px hsl(193 100% 43% / 0.08),
+    0 0 0 1px hsl(var(--primary) / 0.08),
     0 10px 24px hsl(220 24% 36% / 0.1);
   --home-panel-subtle-bg: hsl(214 32% 98% / 0.98);
   --home-panel-subtle-bg-hover: hsl(214 36% 96% / 0.99);
   --home-history-item-bg: hsl(0 0% 100% / 0.82);
   --home-history-item-hover-bg: hsl(214 34% 96% / 0.99);
   --home-history-item-selected-bg:
-    linear-gradient(180deg, hsl(193 100% 43% / 0.08), hsl(214 42% 96% / 0.98));
+    linear-gradient(180deg, hsl(var(--primary) / 0.08), hsl(214 42% 96% / 0.98));
   --home-divider-border: hsl(218 24% 84% / 0.9);
   --home-surface-button-bg: hsl(214 36% 97% / 0.98);
   --home-surface-button-bg-hover: hsl(214 40% 95% / 0.99);
   --home-surface-button-border: hsl(218 24% 84% / 0.94);
-  --home-surface-button-border-hover: hsl(193 100% 43% / 0.22);
+  --home-surface-button-border-hover: hsl(var(--primary) / 0.22);
   --home-state-icon-muted: hsl(var(--muted-text) / 0.85);
   --home-prose-border: hsl(var(--foreground) / 0.1);
   --home-prose-border-strong: hsl(var(--foreground) / 0.16);
@@ -188,16 +189,16 @@
   --home-prose-blockquote-bg: hsl(247 84% 66% / 0.08);
   --home-panel-shadow: 0 14px 32px hsl(220 22% 34% / 0.08), 0 4px 10px hsl(220 18% 28% / 0.04);
   --home-panel-shadow-hover: 0 18px 40px hsl(220 24% 32% / 0.12), 0 6px 16px hsl(220 20% 28% / 0.06);
-  --home-hero-border: hsl(193 100% 43% / 0.32);
-  --home-hero-gradient-start: hsl(193 100% 43% / 0.24);
+  --home-hero-border: hsl(var(--primary) / 0.32);
+  --home-hero-gradient-start: hsl(var(--primary) / 0.24);
   --home-hero-gradient-mid: hsl(247 84% 66% / 0.14);
   --home-hero-gradient-end: hsl(218 22% 82% / 0.14);
   --home-hero-shadow: 0 18px 44px hsl(220 24% 34% / 0.12), 0 8px 18px hsl(220 20% 30% / 0.06);
   --home-rail-border: hsl(218 24% 82% / 0.9);
   --home-rail-bg: linear-gradient(180deg, hsl(0 0% 100% / 0.98), hsl(214 36% 97% / 0.98));
   --home-rail-shadow: 0 14px 30px hsl(220 22% 34% / 0.09), 0 4px 10px hsl(220 18% 28% / 0.05);
-  --home-history-glow: hsl(193 100% 43% / 0.14);
-  --autocomplete-hover-bg: #04d1f6;
+  --home-history-glow: hsl(var(--primary) / 0.14);
+  --autocomplete-hover-bg: hsl(var(--primary));
 
   /* Shadows (using HSL format) */
   --shadow-soft-card: 0 12px 24px hsl(220 20% 34% / 0.09), 0 3px 8px hsl(220 16% 28% / 0.05);
@@ -213,18 +214,18 @@
   --settings-border-soft: hsl(218 22% 84% / 0.94);
   --settings-border-strong: hsl(218 18% 68% / 0.98);
   --settings-border-overlay: hsl(218 22% 72% / 0.92);
-  --settings-accent-shadow: hsl(190 100% 50% / 0.08);
-  --settings-primary-border: hsl(190 100% 50% / 0.26);
+  --settings-accent-shadow: hsl(var(--primary) / 0.08);
+  --settings-primary-border: hsl(var(--primary) / 0.26);
   --settings-primary-gradient:
-    linear-gradient(135deg, hsl(190 100% 50% / 0.96), hsl(191 100% 40% / 0.96));
+    linear-gradient(135deg, hsl(var(--primary) / 0.96), hsl(var(--primary) / 0.96));
   --settings-primary-text: hsl(205 71% 6%);
-  --settings-primary-shadow: hsl(190 100% 50% / 0.2);
-  --settings-primary-shadow-hover: hsl(190 100% 50% / 0.22);
+  --settings-primary-shadow: hsl(var(--primary) / 0.2);
+  --settings-primary-shadow-hover: hsl(var(--primary) / 0.22);
   --settings-secondary-border: hsl(218 22% 74% / 0.96);
   --settings-secondary-bg: hsl(214 36% 95% / 0.98);
-  --settings-secondary-border-hover: hsl(190 100% 50% / 0.38);
-  --settings-secondary-bg-hover: hsl(190 100% 50% / 0.12);
-  --settings-glow-hover: hsl(190 100% 50% / 0.38);
+  --settings-secondary-border-hover: hsl(var(--primary) / 0.38);
+  --settings-secondary-bg-hover: hsl(var(--primary) / 0.12);
+  --settings-glow-hover: hsl(var(--primary) / 0.38);
   --settings-skeleton-strong: hsl(218 20% 84% / 0.92);
   --settings-skeleton-soft: hsl(218 22% 92% / 0.96);
   --input-surface-bg: var(--bg-card);
@@ -265,7 +266,7 @@
   --login-bg-main: hsl(214 34% 96%);
   --login-bg-card: hsl(210 43% 92% / 0.78);
   --login-border-card: hsl(221 28% 28% / 0.58);
-  --login-border-input: hsl(201 56% 46% / 0.7);
+  --login-border-input: hsl(var(--primary) / 0.7);
   --login-border-focus: hsl(var(--primary) / 0.48);
   --login-error-text: hsl(var(--destructive));
   --login-error-bg: hsl(var(--destructive) / 0.1);
@@ -278,53 +279,53 @@
   --login-accent-text: hsl(223 36% 18%);
   --login-accent-glow: hsl(var(--primary) / 0.18);
   --login-brand-start: hsl(222 36% 16%);
-  --login-brand-end: hsl(205 88% 48%);
-  --login-brand-button-start: hsl(194 78% 56%);
+  --login-brand-end: hsl(var(--primary));
+  --login-brand-button-start: hsl(var(--primary));
   --login-brand-button-end: hsl(213 88% 56%);
-  --login-brand-button-start-hover: hsl(194 82% 52%);
+  --login-brand-button-start-hover: hsl(var(--primary));
   --login-brand-button-end-hover: hsl(213 90% 52%);
   --login-button-text: hsl(210 40% 98%);
   --login-label-text: hsl(223 36% 14%);
   --login-hint-text: hsl(220 14% 34% / 0.9);
-  --login-input-icon: hsl(205 66% 38% / 0.86);
+  --login-input-icon: hsl(var(--primary) / 0.86);
   --login-input-toggle-bg: hsl(210 44% 96% / 0.92);
   --login-input-toggle-border: hsl(208 42% 46% / 0.32);
   --login-input-toggle-text: hsl(220 24% 22% / 0.82);
-  --login-input-toggle-border-hover: hsl(205 82% 46% / 0.42);
+  --login-input-toggle-border-hover: hsl(var(--primary) / 0.42);
   --login-input-toggle-bg-hover: hsl(205 100% 92% / 0.98);
-  --login-input-toggle-text-hover: hsl(205 88% 34%);
+  --login-input-toggle-text-hover: hsl(var(--primary));
   --login-input-toggle-ring: hsl(var(--primary) / 0.22);
   --login-input-toggle-active-bg: hsl(var(--primary) / 0.14);
   --login-input-toggle-active-border: hsl(var(--primary) / 0.34);
-  --login-input-toggle-active-text: hsl(205 88% 28%);
+  --login-input-toggle-active-text: hsl(var(--primary));
   --login-grid-line: hsl(214 20% 55% / 0.08);
   --login-grid-mask: radial-gradient(ellipse 80% 50% at 50% 50%, #000 70%, transparent 100%);
 }
 
 .dark {
-  --background: 228 35% 7%;
-  --foreground: 210 33% 98%;
-  --card: 230 24% 10%;
-  --card-foreground: 210 33% 98%;
-  --popover: 230 24% 10%;
-  --popover-foreground: 210 33% 98%;
-  --primary: 190 100% 50%;
-  --primary-foreground: 228 35% 8%;
-  --secondary: 231 19% 15%;
-  --secondary-foreground: 210 33% 94%;
-  --muted: 230 18% 14%;
-  --muted-foreground: 228 13% 66%;
-  --accent: 231 18% 16%;
-  --accent-foreground: 210 33% 98%;
+  --background: 240 10% 4%;
+  --foreground: 0 0% 98%;
+  --card: 240 6% 10%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 6% 10%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 213.1 93.9% 67.8%;
+  --primary-foreground: 240 10% 4%;
+  --secondary: 240 4% 16%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 4% 16%;
+  --muted-foreground: 240 6% 64%;
+  --accent: 240 4% 16%;
+  --accent-foreground: 0 0% 98%;
   --destructive: 349 100% 63%;
   --destructive-foreground: 210 33% 98%;
-  --border: 226 19% 20%;
-  --input: 226 19% 20%;
-  --ring: 190 100% 50%;
-  --elevated: 230 22% 12%;
-  --hover: 231 20% 16%;
-  --secondary-text: 228 16% 72%;
-  --muted-text: 228 10% 48%;
+  --border: 240 4% 18%;
+  --input: 240 4% 18%;
+  --ring: 213.1 93.9% 67.8%;
+  --elevated: 240 5% 13%;
+  --hover: 240 4% 20%;
+  --secondary-text: 240 5% 84%;
+  --muted-text: 240 5% 65%;
 
   --color-cyan: hsl(var(--primary));
   --color-cyan-dim: hsl(var(--primary) / 0.8);
@@ -338,9 +339,9 @@
   --color-danger-alert-text: 349 100% 75%; /* Bright/light pink for dark mode */
   --color-danger-alert-border: 349 100% 63%;
   --color-danger-alert-bg: 349 100% 63%;
-  --autocomplete-hover-bg: #2dcae6;
+  --autocomplete-hover-bg: hsl(var(--primary));
   /* Tailwind-compatible accent colors (Dark theme) */
-  --color-cyan-400: 188 78% 41%;
+  --color-cyan-400: var(--primary);
   --color-emerald-400: 152 69% 40%;
   --color-red-400: 0 90% 55%;
   --color-amber-400: 37 92% 50%;
@@ -476,18 +477,18 @@
   --settings-border-soft: hsl(0 0% 100% / 0.08);
   --settings-border-strong: hsl(0 0% 100% / 0.2);
   --settings-border-overlay: hsl(0 0% 100% / 0.45);
-  --settings-accent-shadow: hsl(190 100% 50% / 0.1);
-  --settings-primary-border: hsl(190 100% 50% / 0.26);
+  --settings-accent-shadow: hsl(var(--primary) / 0.1);
+  --settings-primary-border: hsl(var(--primary) / 0.26);
   --settings-primary-gradient:
-    linear-gradient(135deg, hsl(190 100% 50% / 0.96), hsl(191 100% 40% / 0.96));
+    linear-gradient(135deg, hsl(var(--primary) / 0.96), hsl(var(--primary) / 0.96));
   --settings-primary-text: hsl(205 71% 6%);
-  --settings-primary-shadow: hsl(190 100% 50% / 0.2);
-  --settings-primary-shadow-hover: hsl(190 100% 50% / 0.22);
+  --settings-primary-shadow: hsl(var(--primary) / 0.2);
+  --settings-primary-shadow-hover: hsl(var(--primary) / 0.22);
   --settings-secondary-border: hsl(0 0% 100% / 0.08);
   --settings-secondary-bg: hsl(0 0% 100% / 0.03);
-  --settings-secondary-border-hover: hsl(190 100% 50% / 0.3);
-  --settings-secondary-bg-hover: hsl(190 100% 50% / 0.06);
-  --settings-glow-hover: hsl(190 100% 50% / 0.38);
+  --settings-secondary-border-hover: hsl(var(--primary) / 0.3);
+  --settings-secondary-bg-hover: hsl(var(--primary) / 0.06);
+  --settings-glow-hover: hsl(var(--primary) / 0.38);
   --settings-skeleton-strong: hsl(0 0% 100% / 0.1);
   --settings-skeleton-soft: hsl(0 0% 100% / 0.06);
   --input-surface-bg: var(--bg-card);
@@ -497,7 +498,7 @@
   --input-surface-focus-ring: 0 0 0 4px hsl(var(--primary) / 0.18);
   --settings-input-rest-border: hsl(var(--border) / 0.58);
   --gradient-primary:
-    linear-gradient(135deg, rgba(0, 212, 255, 0.96), rgba(0, 168, 204, 0.96));
+    linear-gradient(135deg, hsl(var(--primary) / 0.96), hsl(var(--primary) / 0.96));
 
   /* Chat UI Tokens (Dark) */
   --chat-avatar-user-bg: hsl(var(--primary) / 0.8);
@@ -542,9 +543,9 @@
   --login-accent-glow: hsl(var(--primary) / 0.2);
   --login-brand-start: hsl(var(--primary));
   --login-brand-end: hsl(214 100% 62%);
-  --login-brand-button-start: hsl(194 96% 45%);
+  --login-brand-button-start: hsl(var(--primary));
   --login-brand-button-end: hsl(214 100% 56%);
-  --login-brand-button-start-hover: hsl(194 96% 50%);
+  --login-brand-button-start-hover: hsl(var(--primary));
   --login-brand-button-end-hover: hsl(214 100% 62%);
   --login-button-text: hsl(210 33% 98%);
   --login-label-text: hsl(0 0% 100%);
@@ -787,9 +788,9 @@
 }
 
 .badge-cyan {
-  background: rgba(0, 212, 255, 0.15);
+  background: hsl(var(--primary) / 0.15);
   color: var(--color-cyan);
-  border: 1px solid rgba(0, 212, 255, 0.3);
+  border: 1px solid hsl(var(--primary) / 0.3);
 }
 
 .badge-purple {
@@ -1733,7 +1734,7 @@ textarea {
 
 .home-rail-card {
   --terminal-card-border: var(--home-rail-border);
-  --terminal-card-gradient-start: hsl(193 100% 43% / 0.08);
+  --terminal-card-gradient-start: hsl(var(--primary) / 0.08);
   --terminal-card-gradient-mid: hsl(247 84% 66% / 0.12);
   --terminal-card-gradient-end: hsl(218 22% 80% / 0.08);
   --terminal-card-shadow: var(--home-rail-shadow);
@@ -2010,20 +2011,20 @@ textarea {
 }
 
 .btn-primary {
-  border: 1px solid rgba(0, 212, 255, 0.26);
+  border: 1px solid hsl(var(--primary) / 0.26);
   background: linear-gradient(
     135deg,
-    rgba(0, 212, 255, 0.96),
-    rgba(0, 168, 204, 0.96)
+    hsl(var(--primary) / 0.96),
+    hsl(var(--primary) / 0.96)
   );
   color: #041118;
-  box-shadow: 0 12px 28px rgba(0, 212, 255, 0.2);
+  box-shadow: 0 12px 28px hsl(var(--primary) / 0.2);
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
   filter: brightness(1.04);
-  box-shadow: 0 18px 34px rgba(0, 212, 255, 0.22);
+  box-shadow: 0 18px 34px hsl(var(--primary) / 0.22);
 }
 
 .btn-secondary {
@@ -2069,7 +2070,7 @@ textarea {
 :root:not(.dark) .portfolio-page .btn-primary:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 hsl(0 0% 100% / 0.18),
-    0 18px 34px rgba(0, 212, 255, 0.22);
+    0 18px 34px hsl(var(--primary) / 0.22);
 }
 
 .bg-hover {
@@ -2947,4 +2948,460 @@ textarea {
 .num {
   font-variant-numeric: tabular-nums slashed-zero;
   font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* =========================================
+   shadcn/ui token bridge (Tailwind v4)
+   The design tokens above remain bare HSL triplets and keep working through
+   @config. shadcn primitives address the Tailwind v4 `--color-*` namespace,
+   so map the same variables here instead of redefining the token values.
+   ========================================= */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-chart-1: hsl(var(--primary));
+  --color-chart-2: hsl(var(--color-purple));
+  --color-chart-3: hsl(var(--success));
+  --color-chart-4: hsl(var(--warning));
+  --color-chart-5: hsl(var(--destructive));
+
+  --color-sidebar: hsl(var(--card));
+  --color-sidebar-foreground: hsl(var(--foreground));
+  --color-sidebar-primary: hsl(var(--primary));
+  --color-sidebar-primary-foreground: hsl(var(--primary-foreground));
+  --color-sidebar-accent: hsl(var(--accent));
+  --color-sidebar-accent-foreground: hsl(var(--accent-foreground));
+  --color-sidebar-border: hsl(var(--border));
+  --color-sidebar-ring: hsl(var(--ring));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* =========================================
+   A+ Quiet Chrome + V2 Sidebar + Chat v2
+   ========================================= */
+
+body {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- Shell (topbar / layout) ---------- */
+.dsa-app-shell {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dsa-app-shell main [class*="shadow-"] {
+  box-shadow: none;
+}
+
+.dsa-app-shell main [class*="rounded-2xl"],
+.dsa-app-shell main [class*="rounded-3xl"] {
+  border-radius: 8px;
+}
+
+.dsa-app-shell main [class*="text-2xl"],
+.dsa-app-shell main [class*="text-3xl"] {
+  font-size: 22px;
+}
+
+.dsa-app-shell main [class*="text-sm"] {
+  font-size: 13px;
+}
+
+.dsa-app-shell main [class*="border-cyan"] {
+  border-color: hsl(var(--border));
+}
+
+.topbar-icon-btn {
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.topbar-icon-btn:hover {
+  background: hsl(var(--hover));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+
+.topbar-icon-btn:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ---------- V2 sidebar (rail 60px / expanded 240px) ---------- */
+.dsa-side-header {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 2px 4px 2px 6px;
+  min-height: 32px;
+  flex: 0 0 auto;
+}
+
+.dsa-side-brand {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 6px;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  box-shadow: none;
+}
+
+.dsa-side-brand svg {
+  width: 15px;
+  height: 15px;
+}
+
+.dsa-side-toggle {
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.dsa-side-toggle:hover {
+  background: hsl(var(--hover));
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--border));
+}
+
+.dsa-side-toggle:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+.dsa-side-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dsa-side-group-title {
+  margin: 0;
+  padding: 10px 6px 3px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  text-transform: none;
+  text-align: left;
+  color: hsl(var(--muted-foreground) / 0.65);
+}
+
+.dsa-side-group-title:first-of-type {
+  padding-top: 2px;
+}
+
+.dsa-side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: none;
+  overflow: visible;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.dsa-side-link svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: hsl(var(--muted-foreground));
+}
+
+.dsa-side-link:hover {
+  background: hsl(var(--foreground) / 0.045);
+  color: hsl(var(--foreground));
+}
+
+.dsa-side-link:hover svg {
+  color: hsl(var(--foreground) / 0.85);
+}
+
+.dsa-side-link[aria-current="page"] {
+  background: hsl(var(--primary) / 0.08);
+  color: hsl(var(--foreground));
+  font-weight: 500;
+  border: 0;
+}
+
+.dsa-side-link[aria-current="page"]:hover {
+  background: hsl(var(--primary) / 0.1);
+}
+
+.dsa-side-link[aria-current="page"] svg {
+  color: hsl(var(--primary));
+}
+
+.dsa-side-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: hsl(var(--primary));
+}
+
+.dsa-side-link:focus-visible,
+.dsa-side-pinned button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 1px;
+}
+
+.dsa-side-pinned {
+  margin-top: auto;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid hsl(var(--border) / 0.7);
+}
+
+.dsa-sidebar-rail .dsa-side-header {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 0 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid hsl(var(--border) / 0.7);
+}
+
+.dsa-sidebar-rail .dsa-side-toggle {
+  margin-left: 0;
+}
+
+.dsa-sidebar-rail .dsa-side-link {
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+  height: 36px;
+  min-height: 36px;
+}
+
+.dsa-sidebar-rail .dsa-side-link svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.dsa-sidebar-rail .dsa-side-link:hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+
+.dsa-sidebar-rail .dsa-side-link[aria-current="page"] {
+  background: hsl(var(--primary) / 0.14);
+}
+
+.dsa-sidebar-rail .dsa-side-link[aria-current="page"]:hover {
+  background: hsl(var(--primary) / 0.16);
+}
+
+.dsa-sidebar-rail .dsa-side-link[aria-current="page"]::before {
+  left: 2px;
+}
+
+/* ---------- Chat v2 ---------- */
+.chat-v2-header {
+  padding-top: 4px;
+}
+
+.chat-v2-message-scroll {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .chat-v2-message-scroll {
+    padding-left: max(16px, calc((100% - 800px) / 2));
+    padding-right: max(16px, calc((100% - 800px) / 2));
+  }
+}
+
+.chat-v2-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .chat-v2-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chat-v2-actions .quick-question-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 6px;
+  background: hsl(var(--card) / 0.7);
+  color: hsl(var(--secondary-text));
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.chat-v2-actions .quick-question-btn:hover {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--primary) / 0.4);
+  background: hsl(var(--primary) / 0.05);
+}
+
+.chat-v2-actions .quick-question-btn::after {
+  content: "→";
+  flex: 0 0 auto;
+  margin-left: 8px;
+  opacity: 0.45;
+}
+
+.chat-v2-input-inner textarea {
+  min-height: 56px;
+  border-radius: 8px;
+}
+
+@media (max-width: 767px) {
+  .chat-v2-header > div,
+  .chat-v2-header > p {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .chat-v2-input-inner textarea {
+    min-height: 56px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+
+.chat-v2-input-inner .btn-primary {
+  border-radius: 8px;
+}
+
+.chat-v2-session-list .session-item {
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.chat-v2-session-list .session-item:hover,
+.chat-v2-session-list .session-item:focus-visible {
+  background: hsl(var(--foreground) / 0.045);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.chat-v2-session-list .session-item.active {
+  background: hsl(var(--primary) / 0.1);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.chat-v2-session-list .session-item .indicator {
+  width: 2px;
+  height: 20px;
+  background: transparent;
+}
+
+.chat-v2-session-list .session-item.active .indicator {
+  background: hsl(var(--primary));
+}
+
+.chat-v2-session-list .session-item .title {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: hsl(var(--secondary-text));
+}
+
+.chat-v2-session-list .session-item.active .title,
+.chat-v2-session-list .session-item:not(.active):hover .title {
+  color: hsl(var(--foreground));
+}
+
+.chat-v2-session-list .session-item .meta {
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
 }

@@ -1885,6 +1885,46 @@ describe('ChatPage', () => {
     expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
   });
 
+  it('renders the Chat v2 empty state with quick prompts and collapses the session list to a 48px rail', async () => {
+    render(
+      <MemoryRouter initialEntries={['/chat']}>
+        <ChatPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('开始一个新的分析')).toBeInTheDocument();
+    expect(screen.queryByText('开始问股')).not.toBeInTheDocument();
+    const pageHeadings = screen.getAllByRole('heading', { level: 1 });
+    expect(pageHeadings).toHaveLength(1);
+    expect(pageHeadings[0]).toHaveTextContent('问股');
+
+    const actions = document.querySelector('.chat-v2-actions');
+    expect(actions).not.toBeNull();
+    expect(actions?.className).toContain('grid-cols-1');
+    expect(actions?.className).toContain('md:grid-cols-2');
+
+    const historyTrigger = screen.getByRole('button', { name: '历史对话' });
+    expect(historyTrigger).toHaveAttribute('aria-label', '历史对话');
+    expect(historyTrigger).toHaveClass('md:hidden');
+
+    const sessionList = screen.getByTestId('chat-session-list');
+    expect(sessionList).toHaveAttribute('data-collapsed', 'false');
+    expect(sessionList.className).toContain('w-60');
+    expect(screen.getByRole('heading', { name: '历史对话' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '收起历史对话' }));
+    expect(sessionList).toHaveAttribute('data-collapsed', 'true');
+    expect(sessionList.className).toContain('w-12');
+    expect(sessionList.className).not.toContain('w-60');
+    expect(screen.queryByRole('heading', { name: '历史对话' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '开启新对话' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: '展开历史对话' }));
+    expect(sessionList).toHaveAttribute('data-collapsed', 'false');
+    expect(sessionList.className).toContain('w-60');
+    expect(screen.getByRole('heading', { name: '历史对话' })).toBeInTheDocument();
+  });
+
   it('shows jump-to-bottom anchored inside the message region above the input area and reserves desktop top clearance', async () => {
     mockStoreState.messages = [
       { id: 'user-1', role: 'user', content: '请分析 600519' },
@@ -1898,7 +1938,9 @@ describe('ChatPage', () => {
     );
 
     const workspace = await screen.findByTestId('chat-workspace');
-    expect(workspace.className).toContain('lg:h-[calc(100vh-4.5rem)]');
+    expect(workspace.className).toContain('h-[calc(100dvh-68px)]');
+    expect(workspace.className).toContain('sm:h-[calc(100dvh-76px)]');
+    expect(workspace.className).toContain('lg:h-[calc(100dvh-84px)]');
     expect(workspace.className).not.toContain('lg:h-[calc(100vh-2rem)]');
 
     const viewport = await screen.findByTestId('chat-message-scroll');
@@ -2594,7 +2636,7 @@ describe('ChatPage English UI localization', () => {
     expect(screen.getByRole('heading', { name: 'History' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start new chat' })).toBeInTheDocument();
     expect(screen.getByText('2 messages')).toBeInTheDocument();
-    expect(screen.getByText('Start asking')).toBeInTheDocument();
+    expect(screen.getByText('Start a new analysis')).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText('e.g. Analyze AAPL / Is Apple a buy now? (Enter to send, Shift+Enter for new line)'),
     ).toBeInTheDocument();

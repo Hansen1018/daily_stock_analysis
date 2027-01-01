@@ -2160,10 +2160,10 @@ const PortfolioPage: React.FC = () => {
   };
 
   return (
-    <div className="portfolio-page min-h-screen space-y-4 p-4 md:p-6">
+    <div className="portfolio-page mx-auto min-h-full w-full max-w-7xl space-y-4 px-4 pb-8 pt-4 md:px-6 lg:px-8">
       <section className="space-y-3">
         <div className="space-y-2">
-          <h1 className="text-xl md:text-2xl font-semibold text-foreground">{text.title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{text.title}</h1>
           <p className="text-xs md:text-sm text-secondary">
             {text.description}
           </p>
@@ -2174,6 +2174,7 @@ const PortfolioPage: React.FC = () => {
               <div>
                 <p className="text-xs text-secondary mb-1">{text.accountView}</p>
                 <select
+                  aria-label={text.accountView}
                   value={String(selectedAccount)}
                   onChange={(e) => handleSelectAccount(e.target.value)}
                   className={PORTFOLIO_SELECT_CLASS}
@@ -2189,6 +2190,7 @@ const PortfolioPage: React.FC = () => {
               <div>
                 <p className="text-xs text-secondary mb-1">{text.costMethod}</p>
                 <select
+                  aria-label={text.costMethod}
                   value={costMethod}
                   onChange={(e) => handleSelectCostMethod(e.target.value)}
                   className={PORTFOLIO_SELECT_CLASS}
@@ -2353,6 +2355,7 @@ const PortfolioPage: React.FC = () => {
               onChange={(e) => setAccountForm((prev) => ({ ...prev, baseCurrency: e.target.value.toUpperCase() }))}
             />
             <select
+              aria-label="账户市场"
               className={PORTFOLIO_SELECT_CLASS}
               value={accountForm.market}
               onChange={(e) => {
@@ -2680,9 +2683,9 @@ const PortfolioPage: React.FC = () => {
             <input className={PORTFOLIO_INPUT_CLASS} placeholder="股票代码（例如 600519）" value={tradeForm.symbol}
               onChange={(e) => updateTradeForm((prev) => ({ ...prev, symbol: e.target.value }))} required />
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="date" value={tradeForm.tradeDate}
+              <input className={PORTFOLIO_INPUT_CLASS} type="date" aria-label="交易日期" value={tradeForm.tradeDate}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, tradeDate: e.target.value }))} required />
-              <select className={PORTFOLIO_SELECT_CLASS} value={tradeForm.side}
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="买卖方向" value={tradeForm.side}
                 onChange={(e) => updateTradeForm((prev) => ({ ...prev, side: e.target.value as PortfolioSide }))}>
                 <option value="buy">买入</option>
                 <option value="sell">卖出</option>
@@ -2709,9 +2712,9 @@ const PortfolioPage: React.FC = () => {
           <h3 className="text-sm font-semibold text-foreground mb-3">手工录入：资金流水</h3>
           <form className="space-y-2" onSubmit={handleCashSubmit}>
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="date" value={cashForm.eventDate}
+              <input className={PORTFOLIO_INPUT_CLASS} type="date" aria-label="资金流水日期" value={cashForm.eventDate}
                 onChange={(e) => updateCashForm((prev) => ({ ...prev, eventDate: e.target.value }))} required />
-              <select className={PORTFOLIO_SELECT_CLASS} value={cashForm.direction}
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="资金方向" value={cashForm.direction}
                 onChange={(e) => updateCashForm((prev) => ({ ...prev, direction: e.target.value as PortfolioCashDirection }))}>
                 <option value="in">流入</option>
                 <option value="out">流出</option>
@@ -2731,9 +2734,9 @@ const PortfolioPage: React.FC = () => {
             <input className={PORTFOLIO_INPUT_CLASS} placeholder="股票代码" value={corpForm.symbol}
               onChange={(e) => updateCorpForm((prev) => ({ ...prev, symbol: e.target.value }))} required />
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="date" value={corpForm.effectiveDate}
+              <input className={PORTFOLIO_INPUT_CLASS} type="date" aria-label="公司行为生效日期" value={corpForm.effectiveDate}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, effectiveDate: e.target.value }))} required />
-              <select className={PORTFOLIO_SELECT_CLASS} value={corpForm.actionType}
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="公司行为类型" value={corpForm.actionType}
                 onChange={(e) => updateCorpForm((prev) => ({ ...prev, actionType: e.target.value as PortfolioCorporateActionType }))}>
                 <option value="cash_dividend">现金分红</option>
                 <option value="split_adjustment">拆并股调整</option>
@@ -2765,7 +2768,7 @@ const PortfolioPage: React.FC = () => {
               />
             ) : null}
             <div className="grid grid-cols-2 gap-2">
-              <select className={PORTFOLIO_SELECT_CLASS} value={selectedBroker} onChange={(e) => setSelectedBroker(e.target.value)}>
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="券商" value={selectedBroker} onChange={(e) => setSelectedBroker(e.target.value)}>
                 {brokers.length > 0 ? (
                   brokers.map((item) => <option key={item.broker} value={item.broker}>{formatBrokerLabel(item.broker, item.displayName)}</option>)
                 ) : (
@@ -2814,7 +2817,7 @@ const PortfolioPage: React.FC = () => {
           <h3 className="text-sm font-semibold text-foreground mb-3">事件记录</h3>
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
-              <select className={PORTFOLIO_SELECT_CLASS} value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="事件类型" value={eventType} onChange={(e) => setEventType(e.target.value as EventType)}>
                 <option value="trade">交易流水</option>
                 <option value="cash">资金流水</option>
                 <option value="corporate">公司行为</option>
@@ -2829,22 +2832,22 @@ const PortfolioPage: React.FC = () => {
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <input className={PORTFOLIO_INPUT_CLASS} type="date" value={eventDateFrom} onChange={(e) => setEventDateFrom(e.target.value)} />
-              <input className={PORTFOLIO_INPUT_CLASS} type="date" value={eventDateTo} onChange={(e) => setEventDateTo(e.target.value)} />
+              <input className={PORTFOLIO_INPUT_CLASS} type="date" aria-label="事件记录开始日期" value={eventDateFrom} onChange={(e) => setEventDateFrom(e.target.value)} />
+              <input className={PORTFOLIO_INPUT_CLASS} type="date" aria-label="事件记录结束日期" value={eventDateTo} onChange={(e) => setEventDateTo(e.target.value)} />
             </div>
             {(eventType === 'trade' || eventType === 'corporate') ? (
               <input className={PORTFOLIO_INPUT_CLASS} placeholder="按股票代码筛选" value={eventSymbol}
                 onChange={(e) => setEventSymbol(e.target.value)} />
             ) : null}
             {eventType === 'trade' ? (
-              <select className={PORTFOLIO_SELECT_CLASS} value={eventSide} onChange={(e) => setEventSide(e.target.value as '' | PortfolioSide)}>
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="买卖方向筛选" value={eventSide} onChange={(e) => setEventSide(e.target.value as '' | PortfolioSide)}>
                 <option value="">全部买卖方向</option>
                 <option value="buy">买入</option>
                 <option value="sell">卖出</option>
               </select>
             ) : null}
             {eventType === 'cash' ? (
-              <select className={PORTFOLIO_SELECT_CLASS} value={eventDirection}
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="资金方向筛选" value={eventDirection}
                 onChange={(e) => setEventDirection(e.target.value as '' | PortfolioCashDirection)}>
                 <option value="">全部资金方向</option>
                 <option value="in">流入</option>
@@ -2852,7 +2855,7 @@ const PortfolioPage: React.FC = () => {
               </select>
             ) : null}
             {eventType === 'corporate' ? (
-              <select className={PORTFOLIO_SELECT_CLASS} value={eventActionType}
+              <select className={PORTFOLIO_SELECT_CLASS} aria-label="公司行为筛选" value={eventActionType}
                 onChange={(e) => setEventActionType(e.target.value as '' | PortfolioCorporateActionType)}>
                 <option value="">全部公司行为</option>
                 <option value="cash_dividend">现金分红</option>

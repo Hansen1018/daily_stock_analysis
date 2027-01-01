@@ -40,7 +40,7 @@ for (const language of ['zh', 'en'] as const) {
     });
 
     await page.goto('/');
-    const selector = page.getByRole('button', { name: language === 'zh' ? '选择大盘复盘市场' : 'Select market review regions' });
+    const selector = page.getByRole('button', { name: language === 'zh' ? /选择大盘复盘市场/ : /Select market review regions/ });
     await selector.click();
     await page.getByRole('checkbox', { name: language === 'zh' ? /台股/ : /Taiwan/ }).check();
     await expect(selector).toContainText(language === 'zh' ? '台股' : 'Taiwan');

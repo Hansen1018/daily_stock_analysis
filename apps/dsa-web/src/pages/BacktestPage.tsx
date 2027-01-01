@@ -652,7 +652,8 @@ const BacktestPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full flex flex-col rounded-[1.5rem] bg-transparent">
+    <div className="mx-auto flex min-h-full w-full max-w-7xl flex-col rounded-[1.5rem] bg-transparent px-4 pb-8 pt-4 md:px-6 lg:px-8">
+      <h1 className="sr-only">{t('layout.route.backtest.title')}</h1>
       {/* Header */}
       <header className="flex-shrink-0 border-b border-white/5 px-3 py-3 sm:px-4">
         <div className="flex max-w-5xl flex-wrap items-center gap-2">
@@ -695,6 +696,7 @@ const BacktestPage: React.FC = () => {
           <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="text-xs text-muted-text">{text.phase}</span>
             <select
+              aria-label={text.phase}
               value={phaseFilter}
               onChange={(e) => setPhaseFilter(e.target.value as BacktestPhaseFilter)}
               disabled={isRunning}
@@ -782,7 +784,7 @@ const BacktestPage: React.FC = () => {
       </header>
 
       {/* Main content */}
-      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden p-3 lg:flex-row">
         {/* Left sidebar - Performance */}
         <div className="flex max-h-[38vh] flex-col gap-3 overflow-y-auto lg:max-h-none lg:w-60 lg:flex-shrink-0">
           {isLoadingPerf ? (
@@ -1103,7 +1105,7 @@ const BacktestPage: React.FC = () => {
             </div>
           )}
         </section>
-      </main>
+      </div>
     </div>
   );
 };

@@ -7,7 +7,7 @@ import type { UiTextKey } from '../../i18n/uiText';
 import { cn } from '../../utils/cn';
 
 type ThemeOption = 'light' | 'dark' | 'system';
-type ThemeToggleVariant = 'default' | 'nav' | 'rail';
+type ThemeToggleVariant = 'default' | 'nav' | 'rail' | 'topbar';
 
 const THEME_OPTIONS: Array<{
   value: ThemeOption;
@@ -72,10 +72,26 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
   }, [open]);
 
   const activeTheme = (theme as ThemeOption | undefined) ?? 'system';
-  const visualTheme = resolvedTheme ?? 'dark';
+  const visualTheme = resolvedTheme === 'light' ? 'light' : 'dark';
   const TriggerIcon = visualTheme === 'light' ? Sun : Moon;
   const isNavVariant = variant === 'nav';
   const isRailVariant = variant === 'rail';
+  const isTopbarVariant = variant === 'topbar';
+
+  if (isTopbarVariant) {
+    const currentThemeLabel = visualTheme === 'light' ? t('theme.light') : t('theme.dark');
+    return (
+      <button
+        type="button"
+        onClick={() => setTheme(visualTheme === 'dark' ? 'light' : 'dark')}
+        className="topbar-icon-btn h-8 w-8"
+        aria-label={t('theme.toggleCurrent', { theme: currentThemeLabel })}
+        aria-pressed={visualTheme === 'dark'}
+      >
+        <TriggerIcon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    );
+  }
 
   return (
     <div className={cn('relative', isRailVariant ? 'w-full' : '', wrapperClassName)} ref={containerRef}>
