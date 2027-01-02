@@ -411,3 +411,223 @@ export const buildDataSourceBlocks = (
     return { id: node.id, nodes: [node, ...attempts] };
   });
 };
+
+
+export function buildRunFlowGraphLayout({
+  laneList,
+  nodes,
+  edges,
+  expandedNodeIds,
+}: {
+  laneList: RunFlowLane[];
+  nodes: RunFlowNode[];
+  edges: RunFlowEdge[];
+  expandedNodeIds?: Set<string>;
+}) {
+  const grouped = new Map<string, RunFlowNode[]>();
+  const originalIndex = new Map<string, number>();
+  const nodeById = new Map<string, RunFlowNode>();
+  const laneIndexById = new Map<string, number>();
+  const laneOffsets = new Map<string, number>();
+  let nextLaneOffset = LEFT_PADDING;
+  laneList.forEach((lane, index) => {
+    laneIndexById.set(lane.id, index);
+    laneOffsets.set(lane.id, nextLaneOffset);
+    nextLaneOffset += getLaneMetrics(lane.id).laneWidth;
+  });
+  nodes.forEach((node, index) => {
+    const items = grouped.get(node.lane) || [];
+    items.push(node);
+    grouped.set(node.lane, items);
+    originalIndex.set(node.id, index);
+    nodeById.set(node.id, node);
+  });
+
+  const dataSourceBlocks = buildDataSourceBlocks(grouped.get('data_source') || [], originalIndex, expandedNodeIds);
+  const dataSourceNodeSequence = dataSourceBlocks.flatMap((block) => block.nodes);
+  const expandedGroupIdByAttemptId = new Map<string, string>();
+  dataSourceBlocks.forEach((block) => {
+    if (block.nodes.length <= 1 || !isExpandedProviderGroup(block.nodes[0], expandedNodeIds)) {
+      return;
+    }
+    block.nodes.slice(1).forEach((node) => {
+      expandedGroupIdByAttemptId.set(node.id, block.nodes[0].id);
+    });
+  });
+
+  const validEdges = edges.filter((edge) => nodeById.has(edge.from) && nodeById.has(edge.to));
+  const incomingByNode = new Map<string, RunFlowEdge[]>();
+  const outgoingByNode = new Map<string, RunFlowEdge[]>();
+  validEdges.forEach((edge) => {
+    incomingByNode.set(edge.to, [...(incomingByNode.get(edge.to) || []), edge]);
+    outgoingByNode.set(edge.from, [...(outgoingByNode.get(edge.from) || []), edge]);
+  });
+
+  const laneOrderByNode = new Map<string, number>();
+  laneList.forEach((lane) => {
+    const laneNodes = lane.id === 'data_source'
+      ? dataSourceNodeSequence
+      : [...(grouped.get(lane.id) || [])].sort((left, right) => (
+        compareLaneNodes(lane.id, left, right, originalIndex)
+      ));
+    laneNodes.forEach((node, index) => {
+      laneOrderByNode.set(node.id, index);
+    });
+  });
+
+  const preferredRows = new Map<string, number>();
+  const visiting = new Set<string>();
+  const resolvePreferredRow = (nodeId: string): number => {
+    if (preferredRows.has(nodeId)) {
+      return preferredRows.get(nodeId) || 0;
+    }
+    if (visiting.has(nodeId)) {
+      return laneOrderByNode.get(nodeId) || 0;
+    }
+    visiting.add(nodeId);
+    const node = nodeById.get(nodeId);
+    const baseRow = laneOrderByNode.get(nodeId) || 0;
+    if (!node) {
+      visiting.delete(nodeId);
+      return baseRow;
+    }
+    const nodeLaneIndex = laneIndexById.get(node.lane) || 0;
+    const parentRows = (incomingByNode.get(nodeId) || [])
+      .map((edge) => nodeById.get(edge.from))
+      .filter((parent): parent is RunFlowNode => Boolean(parent))
+      .filter((parent) => (laneIndexById.get(parent.lane) || 0) <= nodeLaneIndex)
+      .map((parent) => {
+        const parentRow = resolvePreferredRow(parent.id);
+        return parent.lane === node.lane ? parentRow + 1 : parentRow;
+      });
+    const preferredRow = parentRows.length > 0
+      ? Math.max(0, Math.round(parentRows.reduce((sum, row) => sum + row, 0) / parentRows.length))
+      : baseRow;
+    const resolvedRow = Math.max(0, Math.max(baseRow - 1, preferredRow));
+    preferredRows.set(nodeId, resolvedRow);
+    visiting.delete(nodeId);
+    return resolvedRow;
+  };
+
+  const positioned = new Map<string, PositionedNode>();
+  let maxY = HEADER_HEIGHT + TOP_PADDING;
+  laneList.forEach((lane, lanePosition) => {
+    const metrics = getLaneMetrics(lane.id);
+    if (lane.id === 'data_source') {
+      let yCursor = HEADER_HEIGHT + TOP_PADDING;
+      let row = 0;
+      dataSourceBlocks.forEach((block, blockIndex) => {
+        block.nodes.forEach((node, nodeIndex) => {
+          const compact = nodeIndex > 0 && expandedGroupIdByAttemptId.has(node.id);
+          const height = compact ? COMPACT_NODE_HEIGHT : NODE_HEIGHT;
+          positioned.set(node.id, {
+            ...node,
+            x: laneOffsets.get(lane.id) ?? LEFT_PADDING,
+            y: yCursor,
+            width: metrics.nodeWidth,
+            height,
+            row,
+            laneIndex: lanePosition,
+            compact,
+            expandedGroupId: expandedGroupIdByAttemptId.get(node.id),
+          });
+          maxY = Math.max(maxY, yCursor + height);
+          yCursor += height;
+          yCursor += nodeIndex < block.nodes.length - 1
+            ? DATA_SOURCE_ATTEMPT_GAP
+            : (blockIndex < dataSourceBlocks.length - 1 ? DATA_SOURCE_BLOCK_GAP : 0);
+          row += 1;
+        });
+      });
+      maxY = Math.max(maxY, yCursor);
+      return;
+    }
+
+    const laneNodes = [...(grouped.get(lane.id) || [])].sort((left, right) => (
+      resolvePreferredRow(left.id) - resolvePreferredRow(right.id)
+      || compareLaneNodes(lane.id, left, right, originalIndex)
+    ));
+    const occupiedRows = new Set<number>();
+    const rowHeight = getLaneRowHeight(lane.id);
+    laneNodes.forEach((node) => {
+      const row = findAvailableRow(occupiedRows, resolvePreferredRow(node.id));
+      const y = HEADER_HEIGHT + TOP_PADDING + row * rowHeight;
+      occupiedRows.add(row);
+      positioned.set(node.id, {
+        ...node,
+        x: laneOffsets.get(lane.id) ?? LEFT_PADDING,
+        y,
+        width: metrics.nodeWidth,
+        height: NODE_HEIGHT,
+        row,
+        laneIndex: lanePosition,
+      });
+      maxY = Math.max(maxY, y + NODE_HEIGHT);
+    });
+  });
+
+  const expandedGroups = dataSourceBlocks
+    .map((block) => {
+      if (block.nodes.length <= 1 || !isExpandedProviderGroup(block.nodes[0], expandedNodeIds)) {
+        return null;
+      }
+      const groupNode = positioned.get(block.nodes[0].id);
+      const lastNode = positioned.get(block.nodes[block.nodes.length - 1].id);
+      if (!groupNode || !lastNode) return null;
+      return {
+        id: groupNode.id,
+        x: groupNode.x - DATA_SOURCE_GROUP_X_PADDING,
+        y: groupNode.y - DATA_SOURCE_GROUP_TOP_PADDING,
+        width: groupNode.width + DATA_SOURCE_GROUP_X_PADDING * 2,
+        height: lastNode.y + lastNode.height - groupNode.y + DATA_SOURCE_GROUP_TOP_PADDING + DATA_SOURCE_GROUP_BOTTOM_PADDING,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const expandedGroupBottom = expandedGroups.reduce((bottom, group) => (
+    Math.max(bottom, group.y + group.height)
+  ), 0);
+
+  const sortEdgesForAnchors = (edgeItems: RunFlowEdge[], fromNodeId: string) => [...edgeItems].sort((left, right) => {
+    const leftTarget = nodeById.get(left.to);
+    const rightTarget = nodeById.get(right.to);
+    const leftSource = nodeById.get(left.from);
+    const rightSource = nodeById.get(right.from);
+    const leftOther = left.from === fromNodeId ? leftTarget : leftSource;
+    const rightOther = right.from === fromNodeId ? rightTarget : rightSource;
+    const leftPosition = leftOther ? positioned.get(leftOther.id) : null;
+    const rightPosition = rightOther ? positioned.get(rightOther.id) : null;
+    return (leftPosition?.laneIndex ?? 0) - (rightPosition?.laneIndex ?? 0)
+      || (leftPosition?.row ?? 0) - (rightPosition?.row ?? 0)
+      || left.id.localeCompare(right.id);
+  });
+
+  const outgoingAnchors = new Map<string, number>();
+  outgoingByNode.forEach((nodeEdges, nodeId) => {
+    const node = positioned.get(nodeId);
+    if (!node) return;
+    const sortedEdges = sortEdgesForAnchors(nodeEdges, nodeId);
+    sortedEdges.forEach((edge, index) => {
+      outgoingAnchors.set(edge.id, node.y + getAnchorOffset(sortedEdges.length, index, node.height));
+    });
+  });
+
+  const incomingAnchors = new Map<string, number>();
+  incomingByNode.forEach((nodeEdges, nodeId) => {
+    const node = positioned.get(nodeId);
+    if (!node) return;
+    const sortedEdges = sortEdgesForAnchors(nodeEdges, nodeId);
+    sortedEdges.forEach((edge, index) => {
+      incomingAnchors.set(edge.id, node.y + getAnchorOffset(sortedEdges.length, index, node.height));
+    });
+  });
+
+  return {
+    positioned,
+    incomingAnchors,
+    outgoingAnchors,
+    laneOffsets,
+    expandedGroups,
+    width: Math.max(nextLaneOffset + LEFT_PADDING, DEFAULT_LANE_WIDTH),
+    height: Math.max(maxY, expandedGroupBottom) + BOTTOM_PADDING,
+  };
+}
