@@ -4,21 +4,12 @@ import { authApi } from '../../api/auth';
 import { getParsedApiError, isParsedApiError, type ParsedApiError } from '../../api/error';
 import { useAuth } from '../../hooks';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
-import type { UiTextKey } from '../../i18n/uiText';
 import { Badge, Button, Input, Checkbox } from '../common';
 import { SettingsAlert } from './SettingsAlert';
 import { SettingsSectionCard } from './SettingsSectionCard';
-
-function createNextModeLabel(authEnabled: boolean, desiredEnabled: boolean, t: (key: UiTextKey) => string) {
-  if (authEnabled && !desiredEnabled) {
-    return t('settings.disableAuth');
-  }
-  if (!authEnabled && desiredEnabled) {
-    return t('settings.enableAuth');
-  }
-  return authEnabled ? t('settings.keepAuthEnabled') : t('settings.keepAuthDisabled');
-}
-
+import {
+  createNextModeLabel,
+} from './authSettingsCardParts';
 export const AuthSettingsCard: React.FC = () => {
   const { authEnabled, setupState, refreshStatus } = useAuth();
   const { t } = useUiLanguage();

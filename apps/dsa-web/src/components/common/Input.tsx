@@ -3,6 +3,7 @@ import { useId, useState } from 'react';
 import { Lock, Key } from 'lucide-react';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { cn } from '../../utils/cn';
+import { Input as ShadcnInput } from '../ui/input';
 import { EyeToggleIcon } from './EyeToggleIcon';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -132,7 +133,7 @@ export const Input = ({
             {leadingIcon}
           </div>
         )}
-        <input
+        <ShadcnInput
           id={inputId}
           aria-describedby={describedBy}
           aria-invalid={ariaInvalid}
