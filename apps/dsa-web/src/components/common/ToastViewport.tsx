@@ -8,7 +8,11 @@ interface ToastViewportProps {
 
 export const ToastViewport: React.FC<ToastViewportProps> = ({ children, className = '' }) => {
   return (
-    <div className={cn('pointer-events-none fixed bottom-5 right-5 z-50 flex w-[360px] max-w-[calc(100vw-24px)] flex-col gap-3', className)}>
+    <div
+      data-slot="toast-viewport"
+      aria-live="polite"
+      className={cn('pointer-events-none fixed bottom-5 right-5 z-50 flex w-[360px] max-w-[calc(100vw-24px)] flex-col gap-3', className)}
+    >
       {children}
     </div>
   );
