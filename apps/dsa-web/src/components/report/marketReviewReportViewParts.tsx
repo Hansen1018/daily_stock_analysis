@@ -1,5 +1,5 @@
 import type { AnalysisReport, MarketReviewPayload, MarketReviewPayloadSection, ReportLanguage } from '../../types/analysis';
-import { BarChart3, FileText, Gauge, ShieldAlert, TrendingUp, WalletCards } from 'lucide-react';
+import { BarChart3, FileText, Gauge, Layers, ShieldAlert, TrendingUp, WalletCards } from 'lucide-react';
 
 
 
@@ -588,3 +588,34 @@ export const formatRankingChange = (value: unknown): string => {
   const sign = numeric > 0 ? '+' : '';
   return `${sign}${numeric.toFixed(2)}%`;
 };
+
+export function buildMarketReviewInsightCards(
+  marketReviewText: (typeof MARKET_REVIEW_TEXT)[ReportLanguage],
+  marketSentiment: string,
+  summary: AnalysisReport['summary'] | undefined,
+) {
+  return [
+    {
+      icon: FileText,
+      label: marketReviewText.reviewSummary,
+      value: summary?.analysisSummary || marketReviewText.noReviewSummary,
+    },
+    {
+      icon: Gauge,
+      label: marketSentiment,
+      value: summary?.sentimentScore !== undefined
+        ? `${summary.sentimentScore} / 100`
+        : marketReviewText.noSentimentScore,
+    },
+    {
+      icon: Layers,
+      label: marketReviewText.rotationAndFunds,
+      value: summary?.operationAdvice || marketReviewText.noRotationView,
+    },
+    {
+      icon: ShieldAlert,
+      label: marketReviewText.riskAndWatch,
+      value: summary?.trendPrediction || marketReviewText.noRiskWatch,
+    },
+  ];
+}

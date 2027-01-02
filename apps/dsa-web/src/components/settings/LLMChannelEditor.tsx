@@ -14,7 +14,8 @@ import {
   LLMChannelEditorQuickAdd,
   LLMChannelEditorSaveFeedback,
 } from './llmChannelEditorSections';
-import { isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, splitModels, type RouteProvenance, buildRouteProvenanceMap, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, isRuntimeModelAvailable, hasCanonicalRouteAliasMismatch, sanitizeRuntimeConfigForSave, runtimeConfigsAreEqual, runtimeConfigChangedKeys, parseRuntimeConfigFromItems, parseChannelsFromItems, buildFilteredChannelUpdateResult, buildChannelDraftItems, channelsAreEqual, buildInitialItemSourceByKey, buildPresetOriginMap } from './llmChannelEditorParts';
+import { validateAndBuildChannelSave, type ValidateChannelSaveResult } from './llmChannelEditorValidation';
+import { isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, splitModels, type RouteProvenance, buildRouteProvenanceMap, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, runtimeConfigsAreEqual, runtimeConfigChangedKeys, parseRuntimeConfigFromItems, parseChannelsFromItems, buildChannelDraftItems, channelsAreEqual, buildInitialItemSourceByKey, buildPresetOriginMap } from './llmChannelEditorParts';
 export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
   items,
   configVersion,
@@ -525,121 +526,26 @@ export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
     setIsCollapsed(false);
   };
 
-  const validateAndBuildSaveItems = useCallback(():
-    | {
-        ok: true;
-        items: Array<{ key: string; value: string }>;
-        changedKeys: string[];
-        sanitizedRuntimeConfig: RuntimeConfig;
-      }
-    | { ok: false } => {
-    const hasInvalidName = channels.some((channel) => {
-      const trimmed = channel.name.trim();
-      return !trimmed || !/^[a-z0-9_]+$/i.test(trimmed);
-    });
-    if (hasInvalidName) {
-      setIsCollapsed(false);
-      setSaveMessage({ type: 'local-error', key: 'validationEmptyChannelName' });
-      return { ok: false };
-    }
-
-    const seenChannelNames = new Set<string>();
-    const hasDuplicateName = channels.some((channel) => {
-      const normalized = channel.name.trim().toLowerCase();
-      if (seenChannelNames.has(normalized)) {
-        return true;
-      }
-      seenChannelNames.add(normalized);
-      return false;
-    });
-    if (hasDuplicateName) {
-      setIsCollapsed(false);
-      setSaveMessage({ type: 'local-error', key: 'validationDuplicateChannelName' });
-      return { ok: false };
-    }
-
-    if (managesRuntimeConfig) {
-      const mixedPrimary = runtimeConfig.primaryModel
-        && getRouteProvenance(routeProvenanceMap, runtimeConfig.primaryModel)?.hasHermes
-        && getRouteProvenance(routeProvenanceMap, runtimeConfig.primaryModel)?.hasNonHermes;
-      const mixedFallback = runtimeConfig.fallbackModels.find((model) => {
-        const origin = getRouteProvenance(routeProvenanceMap, model);
-        return origin?.hasHermes && origin.hasNonHermes;
-      });
-      if (mixedPrimary || mixedFallback) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationMixedHermesRoute' });
-        return { ok: false };
-      }
-
-      const nonCanonicalRouteAlias = (
-        hasCanonicalRouteAliasMismatch(runtimeConfig.primaryModel, availableModels)
-        || hasCanonicalRouteAliasMismatch(runtimeConfig.agentPrimaryModel, agentSafeModels)
-        || hasCanonicalRouteAliasMismatch(runtimeConfig.visionModel, visionSafeModels)
-        || runtimeConfig.fallbackModels.some((model) => hasCanonicalRouteAliasMismatch(model, availableModels))
-      );
-      if (nonCanonicalRouteAlias) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationNonCanonicalRouteAlias' });
-        return { ok: false };
-      }
-    }
-
-    const runtimeConfigForSave = managesRuntimeConfig
-      ? sanitizeRuntimeConfigForSave(runtimeConfig, availableModels, agentSafeModels, visionSafeModels, savedItemMap)
-      : runtimeConfig;
-
-    if (managesRuntimeConfig) {
-      const invalidPrimaryModel = runtimeConfigForSave.primaryModel
-        && !isRuntimeModelAvailable(runtimeConfigForSave.primaryModel, availableModels, savedItemMap);
-      if (invalidPrimaryModel) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationInvalidPrimaryModel' });
-        return { ok: false };
-      }
-
-      const invalidAgentPrimaryModel = runtimeConfigForSave.agentPrimaryModel
-        && !isRuntimeModelAvailable(runtimeConfigForSave.agentPrimaryModel, agentSafeModels, savedItemMap);
-      if (invalidAgentPrimaryModel) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationInvalidAgentPrimaryModel' });
-        return { ok: false };
-      }
-
-      const invalidFallbackModel = runtimeConfigForSave.fallbackModels.some(
-        (model) => !isRuntimeModelAvailable(model, availableModels, savedItemMap),
-      );
-      if (invalidFallbackModel) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationInvalidFallbackModel' });
-        return { ok: false };
-      }
-
-      const invalidVisionModel = runtimeConfigForSave.visionModel
-        && !isRuntimeModelAvailable(runtimeConfigForSave.visionModel, visionSafeModels, savedItemMap);
-      if (invalidVisionModel) {
-        setIsCollapsed(false);
-        setSaveMessage({ type: 'local-error', key: 'validationInvalidVisionModel' });
-        return { ok: false };
-      }
-    }
-
-    const updateResult = buildFilteredChannelUpdateResult({
+  const validateAndBuildSaveItems = useCallback((): ValidateChannelSaveResult => {
+    const result = validateAndBuildChannelSave({
       channels,
+      runtimeConfig,
+      managesRuntimeConfig,
+      routeProvenanceMap,
+      availableModels,
+      agentSafeModels,
+      visionSafeModels,
+      savedItemMap,
       initialChannels,
       initialNames,
       initialItemSourceByKey,
-      savedItemMap,
-      runtimeConfig: runtimeConfigForSave,
       initialRuntimeConfig,
-      managesRuntimeConfig,
     });
-    return {
-      ok: true,
-      items: updateResult.items,
-      changedKeys: updateResult.changedKeys,
-      sanitizedRuntimeConfig: runtimeConfigForSave,
-    };
+    if (!result.ok) {
+      setIsCollapsed(false);
+      setSaveMessage({ type: 'local-error', key: result.key });
+    }
+    return result;
   }, [
     agentSafeModels,
     availableModels,

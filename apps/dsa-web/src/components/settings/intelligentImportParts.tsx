@@ -16,6 +16,14 @@ export const TEXT_MAX = 100 * 1024;
 
  // 100KB
 
+export function getImportFileExtension(fileName: string): string {
+  return '.' + (fileName.split('.').pop() ?? '').toLowerCase();
+}
+
+export function isImageImportFile(fileName: string): boolean {
+  return IMG_EXT.includes(getImportFileExtension(fileName));
+}
+
 export interface IntelligentImportProps {
   stockListValue: string;
   configVersion: string;
