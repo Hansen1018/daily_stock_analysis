@@ -12,7 +12,7 @@ import {
 } from '../../utils/priceChart';
 import { getQuantChartText } from '../../utils/quantChartText';
 import { getReportText } from '../../utils/reportLanguage';
-import { type ReportPriceLevelsChartProps, type MergedReferenceLine, DEFAULT_RIGHT_MARGIN, LABEL_EDGE, LABEL_LEADER_WIDTH, PriceReferenceLines, PriceLevelLabels, type OffScalePrice, OffScaleMarkers, type WindowLimit, type SubPanelMode, extractIsoDate, formatSignedPct, toolbarBtnClass, LevelsTooltip, QuantSubPanelTooltip } from './reportPriceLevelsChartParts';
+import { type ReportPriceLevelsChartProps, type MergedReferenceLine, DEFAULT_RIGHT_MARGIN, LABEL_EDGE, LABEL_LEADER_WIDTH, PriceReferenceLines, PriceLevelLabels, type OffScalePrice, OffScaleMarkers, type WindowLimit, type SubPanelMode, extractIsoDate, formatSignedPct, toolbarBtnClass, LevelsTooltip, QuantSubPanelTooltip, buildReportReferenceLines } from './reportPriceLevelsChartParts';
 export const ReportPriceLevelsChart: React.FC<ReportPriceLevelsChartProps> = ({
   bars,
   failed = false,
@@ -75,87 +75,10 @@ export const ReportPriceLevelsChart: React.FC<ReportPriceLevelsChartProps> = ({
     [data, idealBuy, secondaryBuy, stopLoss, takeProfit, priceAdjustment],
   );
 
-  const referenceLines = useMemo<MergedReferenceLine[]>(() => {
-    const candidates: Array<{
-      y: number;
-      tag: string;
-      stroke: string;
-      strokeDasharray: string;
-      priority: number;
-    }> = [];
-    if (takeProfit != null) {
-      candidates.push({
-        y: takeProfit,
-        tag: text.takeProfitLine,
-        stroke: '#10b981',
-        strokeDasharray: '4 4',
-        priority: 3,
-      });
-    }
-    if (idealBuy != null) {
-      candidates.push({
-        y: idealBuy,
-        tag: text.idealBuyLine,
-        stroke: '#0ea5e9',
-        strokeDasharray: '4 4',
-        priority: 2,
-      });
-    }
-    if (secondaryBuy != null) {
-      candidates.push({
-        y: secondaryBuy,
-        tag: text.secondaryBuyLine,
-        stroke: '#f59e0b',
-        strokeDasharray: '3 3',
-        priority: 1,
-      });
-    }
-    if (stopLoss != null) {
-      candidates.push({
-        y: stopLoss,
-        tag: text.stopLossLine,
-        stroke: '#f43f5e',
-        strokeDasharray: '5 3',
-        priority: 4,
-      });
-    }
-
-    // A near price is not the same price. Keep both charts and their labels exact.
-    const groups: Array<{
-      y: number;
-      tags: string[];
-      stroke: string;
-      strokeDasharray: string;
-      priority: number;
-    }> = [];
-
-    for (const item of candidates) {
-      const existing = groups.find((g) => g.y === item.y);
-      if (existing) {
-        existing.tags.push(item.tag);
-        if (item.priority > existing.priority) {
-          existing.stroke = item.stroke;
-          existing.strokeDasharray = item.strokeDasharray;
-          existing.priority = item.priority;
-        }
-      } else {
-        groups.push({
-          y: item.y,
-          tags: [item.tag],
-          stroke: item.stroke,
-          strokeDasharray: item.strokeDasharray,
-          priority: item.priority,
-        });
-      }
-    }
-
-    return groups.map((g) => ({
-      y: g.y,
-      stroke: g.stroke,
-      strokeDasharray: g.strokeDasharray,
-      label: `${g.tags.join('/')} ${g.y}`,
-    }));
-  }, [idealBuy, secondaryBuy, stopLoss, takeProfit, text]);
+  const referenceLines = useMemo<MergedReferenceLine[]>(
+    () => buildReportReferenceLines({ idealBuy, secondaryBuy, stopLoss, takeProfit }, text),
+    [idealBuy, secondaryBuy, stopLoss, takeProfit, text],
+  );
 
   // Budget up to one font-size per character (including CJK), plus leader and edge padding.
   const labelGutter = Math.max(0, ...referenceLines.map(({ label }) => label.length * 10))
