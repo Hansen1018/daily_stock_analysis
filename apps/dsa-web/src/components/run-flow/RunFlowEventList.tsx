@@ -1,10 +1,9 @@
 import type React from 'react';
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Filter, GitBranch, ListFilter, OctagonAlert, XCircle } from 'lucide-react';
+import { Filter } from 'lucide-react';
 import { Badge, Button, StatusDot } from '../common';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import type { UiTextKey } from '../../i18n/uiText';
-import type { RunFlowEvent } from '../../types/runFlow';
 import {
   compactText,
   formatDateTime,
@@ -12,45 +11,7 @@ import {
   getRunFlowSeverityLabel,
   RUN_FLOW_SEVERITY_STYLE,
 } from './utils';
-
-interface RunFlowEventListProps {
-  events: RunFlowEvent[];
-  selectedNodeId?: string | null;
-  onSelectNode?: (nodeId: string) => void;
-}
-
-type EventFilter = 'all' | 'important' | 'problems' | 'fallback' | 'cancelled';
-
-const FILTER_ICONS = {
-  all: ListFilter,
-  important: AlertTriangle,
-  problems: OctagonAlert,
-  fallback: GitBranch,
-  cancelled: XCircle,
-} as const;
-
-const eventText = (event: RunFlowEvent): string =>
-  `${event.type} ${event.title} ${event.message || ''}`.toLowerCase();
-
-const matchesFilter = (event: RunFlowEvent, filter: EventFilter): boolean => {
-  if (filter === 'all') return true;
-  const text = eventText(event);
-  if (filter === 'important') {
-    return event.severity === 'warning'
-      || event.severity === 'danger'
-      || /fallback|retry|cancel|failed|error|timeout/.test(text);
-  }
-  if (filter === 'problems') {
-    return event.severity === 'warning'
-      || event.severity === 'danger'
-      || /failed|error|timeout/.test(text);
-  }
-  if (filter === 'fallback') {
-    return /fallback|retry|降级|重试/.test(text);
-  }
-  return /cancel|取消/.test(text);
-};
-
+import { type RunFlowEventListProps, type EventFilter, FILTER_ICONS, matchesFilter } from './runFlowEventListParts';
 export const RunFlowEventList: React.FC<RunFlowEventListProps> = ({
   events,
   selectedNodeId,
