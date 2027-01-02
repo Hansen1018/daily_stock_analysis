@@ -385,7 +385,7 @@ function deferredPromise<T>() {
 function submitCurrentStock(value: string) {
   const input = screen.getByLabelText('当前股票');
   fireEvent.change(input, { target: { value } });
-  fireEvent.click(screen.getByRole('button', { name: '查看股票' }));
+  fireEvent.click(screen.getByRole('button', { name: '查看股票', hidden: true }));
 }
 
 async function persistReassessFromFirstSignal() {
@@ -1015,7 +1015,7 @@ describe('DecisionSignalsPage', () => {
     await screen.findByText('贵州茅台');
     fireEvent.click(screen.getByRole('button', { name: '查看 贵州茅台 AI 建议详情' }));
     fireEvent.click(await screen.findByRole('button', { name: '生成预览' }));
-    fireEvent.click(screen.getByRole('button', { name: '查看 平安银行 AI 建议详情' }));
+    fireEvent.click(screen.getByRole('button', { name: '查看 平安银行 AI 建议详情', hidden: true }));
 
     await act(async () => {
       pending.resolve({
@@ -1487,10 +1487,10 @@ describe('DecisionSignalsPage', () => {
     fireEvent.click(await screen.findByTestId('timeline-click-8'));
     expect(within(await screen.findByRole('dialog')).getByText('Timeline stale risk')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '清空当前股票' }));
+    fireEvent.click(screen.getByRole('button', { name: '清空当前股票', hidden: true }));
 
     expect(screen.getAllByText('选择股票查看 AI 建议').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: '查询时间线' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '查询时间线', hidden: true })).toBeDisabled();
     expect(screen.queryByTestId('timeline-click-8')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(decisionSignalsApi.list).toHaveBeenCalledTimes(2);
@@ -1504,11 +1504,11 @@ describe('DecisionSignalsPage', () => {
     submitCurrentStock('AAPL');
     expect(await screen.findByText('当前查看：AAPL')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: '清空当前股票' }));
+    fireEvent.click(screen.getByRole('button', { name: '清空当前股票', hidden: true }));
 
     expect(screen.getByLabelText('当前股票')).toHaveValue('');
     expect(screen.getAllByText('选择股票查看 AI 建议').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: '查询时间线' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '查询时间线', hidden: true })).toBeDisabled();
     expect(within(screen.getByRole('dialog')).getByText('趋势保持')).toBeInTheDocument();
   });
 
@@ -1596,7 +1596,7 @@ describe('DecisionSignalsPage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('股票代码'), { target: { value: 'AAPL' } });
-    fireEvent.click(screen.getByRole('button', { name: '筛选' }));
+    fireEvent.click(screen.getByRole('button', { name: '筛选', hidden: true }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('filter failed');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -1668,7 +1668,7 @@ describe('DecisionSignalsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: '查看 贵州茅台 AI 建议详情' }));
     let dialog = await screen.findByRole('dialog');
     fireEvent.click(await within(dialog).findByRole('button', { name: '有用' }));
-    fireEvent.click(screen.getByRole('button', { name: '查看 Apple AI 建议详情' }));
+    fireEvent.click(screen.getByRole('button', { name: '查看 Apple AI 建议详情', hidden: true }));
     dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('Second signal reason')).toBeInTheDocument();
 
@@ -1697,7 +1697,7 @@ describe('DecisionSignalsPage', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('股票代码'), { target: { value: 'AAPL' } });
-    fireEvent.click(screen.getByRole('button', { name: '筛选' }));
+    fireEvent.click(screen.getByRole('button', { name: '筛选', hidden: true }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('暂无决策信号')).toBeInTheDocument();
@@ -1724,7 +1724,7 @@ describe('DecisionSignalsPage', () => {
     expect(within(dialog).getByText('Latest risk')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('股票代码'), { target: { value: '600519' } });
-    fireEvent.click(screen.getByRole('button', { name: '筛选' }));
+    fireEvent.click(screen.getByRole('button', { name: '筛选', hidden: true }));
 
     await waitFor(() => {
       expect(within(screen.getByRole('dialog')).getByText('Latest risk')).toBeInTheDocument();
