@@ -3602,8 +3602,8 @@ describe('SettingsPage', () => {
 
       await act(async () => pendingRefresh.resolve());
       expect(await screen.findByText('配置已保存，可以继续离开此页面。')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: '重置' })).toBeEnabled();
-      expect(screen.getByRole('button', { name: '导入 .env' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: '重置', hidden: true })).toBeEnabled();
+      expect(screen.getByRole('button', { name: '导入 .env', hidden: true })).toBeEnabled();
       expect(beforeUnloadListeners).toHaveLength(0);
       expect(screen.queryByText('当前没有未保存的改动')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: '确定' }));

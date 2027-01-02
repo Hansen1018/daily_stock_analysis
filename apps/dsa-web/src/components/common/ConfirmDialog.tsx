@@ -1,7 +1,13 @@
 import type React from 'react';
-import { createPortal } from 'react-dom';
-import { useEffect, useRef } from 'react';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../ui/dialog';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -17,8 +23,7 @@ interface ConfirmDialogProps {
 }
 
 /**
- * Generic confirmation dialog component.
- * Style is consistent with ChatPage.
+ * Generic confirmation dialog component backed by the shadcn Dialog primitive.
  */
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   isOpen,
@@ -33,77 +38,29 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   onCancel,
 }) => {
   const { t } = useUiLanguage();
-  const dialogRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const dialog = dialogRef.current;
-    const getFocusable = () => dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    const focusFirst = () => {
-      const focusable = getFocusable();
-      if (focusable?.length) {
-        focusable[0].focus();
-      } else {
-        dialog?.focus();
-      }
-    };
-    focusFirst();
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || !dialog) return;
-      const focusable = getFocusable();
-      if (!focusable?.length) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (!dialog.contains(document.activeElement) || document.activeElement === first)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (!dialog.contains(document.activeElement) || document.activeElement === last)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    const handleFocusIn = (event: FocusEvent) => {
-      if (dialog && !dialog.contains(event.target as Node)) {
-        focusFirst();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('focusin', handleFocusIn);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('focusin', handleFocusIn);
-    };
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const dialog = (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm transition-all"
-      onClick={() => {
-        if (!cancelDisabled) {
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !cancelDisabled) {
           onCancel();
         }
       }}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        tabIndex={-1}
-        className="mx-4 w-full max-w-sm rounded-xl border border-border/70 bg-elevated p-6 shadow-2xl animate-in fade-in zoom-in duration-200"
-        onClick={(e) => e.stopPropagation()}
+      <DialogContent
+        showCloseButton={false}
+        className="mx-4 w-full max-w-sm gap-0 rounded-xl border border-border/70 bg-elevated p-6 shadow-2xl"
       >
-        <h3 id="confirm-dialog-title" className="mb-2 text-lg font-medium text-foreground">{title}</h3>
-        <p className="text-sm text-secondary-text mb-6 leading-relaxed">
-          {message}
-        </p>
-        <div className="flex justify-end gap-3">
+        <DialogHeader className="gap-0">
+          <DialogTitle className="mb-2 text-lg font-medium text-foreground">{title}</DialogTitle>
+          <DialogDescription className="mb-6 text-sm leading-relaxed text-secondary-text">
+            {message}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="-mx-0 -mb-0 flex-row justify-end gap-3 rounded-none border-t-0 bg-transparent p-0">
           <button
             type="button"
             onClick={onCancel}
@@ -124,10 +81,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           >
             {confirmText ?? t('common.confirm')}
           </button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
-
-  return createPortal(dialog, document.body);
 };

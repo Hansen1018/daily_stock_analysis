@@ -62,15 +62,16 @@ describe('ConfirmDialog', () => {
     expect(document.activeElement).toBe(cancel);
 
     confirm.focus();
-    fireEvent.keyDown(document, { key: 'Tab' });
+    fireEvent.keyDown(confirm, { key: 'Tab' });
     expect(document.activeElement).toBe(cancel);
 
     cancel.focus();
-    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    fireEvent.keyDown(cancel, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(confirm);
 
     backgroundButton.focus();
-    expect(document.activeElement).toBe(cancel);
+    expect(backgroundButton).not.toBe(document.activeElement);
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
     backgroundButton.remove();
   });
 });
