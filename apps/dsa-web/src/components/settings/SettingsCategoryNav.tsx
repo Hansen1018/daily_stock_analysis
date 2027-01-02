@@ -1,29 +1,13 @@
 import type React from 'react';
-import { Bell, Bot, Database, Layers3, LineChart, Settings2, SlidersHorizontal } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { Layers3 } from 'lucide-react';
 import { Badge } from '../common';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { getCategoryDescription, getCategoryTitle } from '../../utils/systemConfigI18n';
-import type { SystemConfigCategory, SystemConfigCategorySchema, SystemConfigItem } from '../../types/systemConfig';
 import { cn } from '../../utils/cn';
-
-interface SettingsCategoryNavProps {
-  categories: SystemConfigCategorySchema[];
-  itemsByCategory: Record<string, SystemConfigItem[]>;
-  activeCategory: string;
-  onSelect: (category: string) => void;
-}
-
-const categoryIconMap: Partial<Record<SystemConfigCategory, LucideIcon>> = {
-  system: Settings2,
-  base: SlidersHorizontal,
-  data_source: Database,
-  ai_model: Layers3,
-  notification: Bell,
-  agent: Bot,
-  backtest: LineChart,
-};
-
+import {
+  type SettingsCategoryNavProps,
+  categoryIconMap,
+} from './settingsCategoryNavParts';
 export const SettingsCategoryNav: React.FC<SettingsCategoryNavProps> = ({
   categories,
   itemsByCategory,
