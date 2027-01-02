@@ -28,6 +28,7 @@ export const StatusDot: React.FC<StatusDotProps> = ({
   return (
     <span
       {...rest}
+      data-slot="status-dot"
       aria-hidden={hasAccessibleLabel ? undefined : true}
       className={cn(
         'inline-flex h-2.5 w-2.5 shrink-0 rounded-full',
