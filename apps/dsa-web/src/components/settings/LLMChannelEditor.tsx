@@ -4,11 +4,17 @@ import { getParsedApiError } from '../../api/error';
 import { systemConfigApi } from '../../api/systemConfig';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import type { LLMApiSurface, LLMCapabilityCheck } from '../../types/systemConfig';
-import { ApiErrorAlert, Badge, Button, InlineAlert, Select } from '../common';
-import { LLM_PROVIDER_TEMPLATES, getProviderTemplate, getProviderTemplateLabel, getProviderTemplateRegistration, isKnownProviderTemplate, matchesProviderDefaultBaseUrl, matchesProviderDefaultModels } from './llmProviderTemplates';
+import { Button, InlineAlert } from '../common';
+import { LLM_PROVIDER_TEMPLATES, getProviderTemplate, getProviderTemplateRegistration, isKnownProviderTemplate, matchesProviderDefaultBaseUrl, matchesProviderDefaultModels } from './llmProviderTemplates';
 import { LLM_CHANNEL_EDITOR_TEXT } from './llmChannelEditorText';
 import { LLMChannelEditorRuntimeSection } from './llmChannelEditorRuntimeSection';
-import { isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, ChannelRow, splitModels, type RouteProvenance, buildRouteProvenanceMap, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, isRuntimeModelAvailable, hasCanonicalRouteAliasMismatch, sanitizeRuntimeConfigForSave, runtimeConfigsAreEqual, runtimeConfigChangedKeys, parseRuntimeConfigFromItems, parseChannelsFromItems, buildFilteredChannelUpdateResult, buildChannelDraftItems, channelsAreEqual, buildInitialItemSourceByKey, buildPresetOriginMap } from './llmChannelEditorParts';
+import {
+  LLMChannelEditorChannelList,
+  LLMChannelEditorHeader,
+  LLMChannelEditorQuickAdd,
+  LLMChannelEditorSaveFeedback,
+} from './llmChannelEditorSections';
+import { isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, splitModels, type RouteProvenance, buildRouteProvenanceMap, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, isRuntimeModelAvailable, hasCanonicalRouteAliasMismatch, sanitizeRuntimeConfigForSave, runtimeConfigsAreEqual, runtimeConfigChangedKeys, parseRuntimeConfigFromItems, parseChannelsFromItems, buildFilteredChannelUpdateResult, buildChannelDraftItems, channelsAreEqual, buildInitialItemSourceByKey, buildPresetOriginMap } from './llmChannelEditorParts';
 export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
   items,
   configVersion,
@@ -1020,99 +1026,44 @@ export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
 
   return (
     <div className="space-y-4">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between rounded-[1.35rem] border border-[var(--settings-border)] bg-[var(--settings-surface)] px-5 py-4 text-left shadow-soft-card transition-[background-color,border-color,box-shadow] duration-200 hover:border-[var(--settings-border-strong)] hover:bg-[var(--settings-surface-hover)]"
-        onClick={() => setIsCollapsed((previous) => !previous)}
-      >
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-semibold text-foreground">{text.headerTitle}</h3>
-            <Badge variant="info" className="settings-accent-badge">{text.headerBadge}</Badge>
-          </div>
-          <p className="text-xs text-muted-text">
-            {text.headerDesc}
-          </p>
-        </div>
-        <span className="text-xs text-muted-text">{isCollapsed ? text.expandLabel : text.collapseLabel}</span>
-      </button>
+      <LLMChannelEditorHeader
+        text={text}
+        isCollapsed={isCollapsed}
+        onToggle={() => setIsCollapsed((previous) => !previous)}
+      />
 
       {!isCollapsed ? (
         <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="rounded-[1.35rem] border border-[var(--settings-border)] bg-[var(--settings-surface)] p-4 shadow-soft-card">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <h4 className="text-sm font-medium text-foreground">{text.quickAddTitle}</h4>
-                <p className="mt-1 text-xs text-secondary-text">{text.quickAddDesc}</p>
-              </div>
-              <Badge variant="default" className="border-[var(--settings-border)] bg-[var(--settings-surface-hover)] text-muted-text">{text.channelCountBadge(channels.length)}</Badge>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="settings-primary" className="whitespace-nowrap" disabled={busy} onClick={addChannel}>
-                {text.addChannelButton}
-              </Button>
-              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:flex-1">
-                <Select
-                  value={addPreset}
-                  onChange={setAddPreset}
-                  options={LLM_PROVIDER_TEMPLATES.map((preset) => ({
-                    value: preset.channelId,
-                    label: getProviderTemplateLabel(preset, language),
-                  }))}
-                  disabled={busy}
-                  placeholder={text.selectProviderPlaceholder}
-                  className="min-w-0 flex-1"
-                />
-                {registration ? (
-                  <a
-                    href={registration.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="settings-button-secondary inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-all duration-200 hover:translate-y-[-1px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan/15"
-                  >
-                    {registration.label}
-                  </a>
-                ) : null}
-              </div>
-            </div>
-          </div>
+          <LLMChannelEditorQuickAdd
+            text={text}
+            channelsCount={channels.length}
+            busy={busy}
+            addChannel={addChannel}
+            addPreset={addPreset}
+            onAddPresetChange={setAddPreset}
+            language={language}
+            registration={registration}
+          />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-medium uppercase tracking-wider text-muted-text">{text.channelListTitle}</span>
-              {channels.length > 0 ? (
-                <span className="text-[10px] text-muted-text">{text.enabledChannelsSummary(channels.filter((c) => c.enabled).length, channels.length)}</span>
-              ) : null}
-            </div>
-
-            {channels.length === 0 ? (
-              <div className="settings-surface-overlay-muted rounded-[1.35rem] border border-dashed settings-border-strong px-4 py-10 text-center">
-                <p className="text-sm font-medium text-secondary-text">{text.emptyChannelsTitle}</p>
-                <p className="mt-1 text-xs text-muted-text">{text.emptyChannelsDesc}</p>
-              </div>
-            ) : channels.map((channel, index) => (
-              <ChannelRow
-                key={channel.id}
-                channel={channel}
-                index={index}
-                busy={busy}
-                visibleKey={Boolean(visibleKeys[channel.id])}
-                expanded={Boolean(expandedRows[channel.id])}
-                testState={testStates[channel.id]}
-                discoveryState={discoveryStates[channel.id]}
-                capabilityState={capabilityStates[channel.id]}
-                modelProviderPrefixes={modelProviderPrefixSet}
-                onUpdate={updateChannel}
-                onRemove={removeChannel}
-                onToggleExpand={toggleExpand}
-                onToggleKeyVisibility={toggleKeyVisibility}
-                onTest={(ch) => void handleTest(ch)}
-                onDiscoverModels={(channel) => void handleDiscoverModels(channel)}
-                onToggleCapability={toggleCapability}
-                onCheckCapabilities={(channel) => void handleCapabilityCheck(channel)}
-              />
-            ))}
-          </div>
+          <LLMChannelEditorChannelList
+            text={text}
+            channels={channels}
+            busy={busy}
+            visibleKeys={visibleKeys}
+            expandedRows={expandedRows}
+            testStates={testStates}
+            discoveryStates={discoveryStates}
+            capabilityStates={capabilityStates}
+            modelProviderPrefixSet={modelProviderPrefixSet}
+            updateChannel={updateChannel}
+            removeChannel={removeChannel}
+            toggleExpand={toggleExpand}
+            toggleKeyVisibility={toggleKeyVisibility}
+            onTest={(ch) => void handleTest(ch)}
+            onDiscoverModels={(channel) => void handleDiscoverModels(channel)}
+            toggleCapability={toggleCapability}
+            onCheckCapabilities={(channel) => void handleCapabilityCheck(channel)}
+          />
 
           {managesRuntimeConfig ? (
             <LLMChannelEditorRuntimeSection
@@ -1149,55 +1100,13 @@ export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
             {!hasChanges ? <span className="text-xs text-muted-text">{text.noUnsavedChanges}</span> : null}
           </div>
 
-          {saveMessage?.type === 'success' ? (
-            <InlineAlert
-              variant="success"
-              message={text[saveMessage.key]}
-              className="rounded-lg px-3 py-2 text-sm shadow-none"
-            />
-          ) : null}
-
-          {saveWarnings.length > 0 ? (
-            <InlineAlert
-              variant="warning"
-              title={text.saveWarningsTitle}
-              message={(
-                <div className="space-y-1">
-                  {saveWarnings.map((warning) => (
-                    <p key={warning}>{warning}</p>
-                  ))}
-                </div>
-              )}
-              className="rounded-lg px-3 py-2 text-sm shadow-none"
-            />
-          ) : null}
-
-          {saveMessage?.type === 'local-error' ? (
-            <InlineAlert
-              variant="danger"
-              message={text[saveMessage.key]}
-              className="rounded-lg px-3 py-2 text-sm shadow-none"
-            />
-          ) : null}
-
-          {saveMessage?.type === 'error' ? <ApiErrorAlert error={getParsedApiError(saveMessage.rawError, language)} /> : null}
-
-          {!saveMessage && externalValidationIssues.length > 0 ? (
-            <InlineAlert
-              variant="danger"
-              title={text.serverValidationIssuesTitle}
-              message={(
-                <div className="space-y-1">
-                  {externalValidationIssues.map((issue, index) => (
-                    <p key={`${issue.key}-${issue.code}-${index}`}>
-                      {issue.key ? `${issue.key}: ${issue.message}` : issue.message}
-                    </p>
-                  ))}
-                </div>
-              )}
-              className="rounded-lg px-3 py-2 text-sm shadow-none"
-            />
-          ) : null}
+          <LLMChannelEditorSaveFeedback
+            text={text}
+            language={language}
+            saveMessage={saveMessage}
+            saveWarnings={saveWarnings}
+            externalValidationIssues={externalValidationIssues}
+          />
         </div>
       ) : null}
     </div>
