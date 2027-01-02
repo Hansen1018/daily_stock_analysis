@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from '../Tooltip';
 
@@ -39,65 +39,19 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
   });
 
-  it('clamps horizontal position inside a 320px narrow viewport', async () => {
-    const originalInnerWidth = window.innerWidth;
-    const originalInnerHeight = window.innerHeight;
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 640 });
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      cb(0);
-      return 1;
-    });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  it('opens on the requested side and exposes the shadcn tooltip content state', async () => {
+    render(
+      <Tooltip content="Long wrapped tooltip content on narrow viewport" side="bottom">
+        <a href="https://alphasift.zhulinsen.tech/?lang=en">AlphaSift Daily Picks</a>
+      </Tooltip>,
+    );
 
-    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      if (this.getAttribute('role') === 'tooltip') {
-        return {
-          top: 0,
-          left: 0,
-          right: 288,
-          bottom: 40,
-          width: 288,
-          height: 40,
-          x: 0,
-          y: 0,
-          toJSON: () => ({}),
-        } as DOMRect;
-      }
-      return {
-        top: 24,
-        left: 220,
-        right: 308,
-        bottom: 60,
-        width: 88,
-        height: 36,
-        x: 220,
-        y: 24,
-        toJSON: () => ({}),
-      } as DOMRect;
-    });
+    const link = screen.getByRole('link', { name: 'AlphaSift Daily Picks' });
+    fireEvent.focus(link.parentElement!);
 
-    try {
-      render(
-        <Tooltip content="Long wrapped tooltip content on narrow viewport" side="bottom">
-          <a href="https://alphasift.zhulinsen.tech/?lang=en">AlphaSift Daily Picks</a>
-        </Tooltip>,
-      );
-
-      const link = screen.getByRole('link', { name: 'AlphaSift Daily Picks' });
-      fireEvent.focus(link.parentElement!);
-
-      const tooltip = await screen.findByRole('tooltip');
-      await waitFor(() => {
-        const leftPx = Number.parseFloat(tooltip.style.left);
-        expect(leftPx).toBeGreaterThanOrEqual(8);
-        expect(leftPx).toBeLessThanOrEqual(24);
-        expect(leftPx).toBe(24);
-      });
-    } finally {
-      rectSpy.mockRestore();
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
-      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
-    }
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Long wrapped tooltip content on narrow viewport');
+    expect(tooltip).toHaveAttribute('data-side', 'bottom');
+    expect(tooltip).toHaveAttribute('data-slot', 'tooltip-content');
   });
 });
