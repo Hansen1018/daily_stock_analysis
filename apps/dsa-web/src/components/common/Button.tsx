@@ -1,6 +1,7 @@
 import React from 'react';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { cn } from '../../utils/cn';
+import { Button as ShadcnButton } from '../ui/button';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'gradient' | 'danger' | 'danger-subtle' | 'settings-primary' | 'settings-secondary' | 'action-primary' | 'action-secondary' | 'home-action-ai' | 'home-action-report';
@@ -38,6 +39,22 @@ const BUTTON_VARIANT_STYLES = {
   'home-action-report': ACTION_REPORT_STYLES,
 } as const;
 
+const SHADCN_VARIANT_BY_VARIANT = {
+  primary: 'default',
+  secondary: 'secondary',
+  outline: 'outline',
+  ghost: 'ghost',
+  gradient: 'default',
+  danger: 'destructive',
+  'danger-subtle': 'destructive',
+  'settings-primary': 'default',
+  'settings-secondary': 'secondary',
+  'action-primary': 'outline',
+  'action-secondary': 'outline',
+  'home-action-ai': 'outline',
+  'home-action-report': 'outline',
+} as const;
+
 /**
  * Button component with multiple variants and terminal-inspired styling.
  */
@@ -57,10 +74,11 @@ export const Button: React.FC<ButtonProps> = ({
   const glowStyles = glow ? 'shadow-glow-cyan settings-glow-cyan-hover' : '';
 
   return (
-    <button
+    <ShadcnButton
       type={type}
       aria-busy={isLoading || undefined}
       data-variant={variant}
+      variant={SHADCN_VARIANT_BY_VARIANT[variant]}
       className={cn(
         'inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-all duration-200',
         'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan/15 focus-visible:ring-offset-0',
@@ -100,6 +118,6 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         children
       )}
-    </button>
+    </ShadcnButton>
   );
 };
