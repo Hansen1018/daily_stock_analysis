@@ -1,48 +1,10 @@
 import type React from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReportDetails as ReportDetailsType, ReportLanguage } from '../../types/analysis';
 import { Card } from '../common';
 import { DashboardPanelHeader } from '../dashboard';
 import { copyTextToClipboard } from '../../utils/clipboard';
 import { getReportText, normalizeReportLanguage } from '../../utils/reportLanguage';
-
-interface ReportDetailsProps {
-  details?: ReportDetailsType;
-  recordId?: number;  // 分析历史记录主键 ID
-  language?: ReportLanguage;
-}
-
-type JsonPanel = 'raw' | 'snapshot';
-type CopyStatus = 'idle' | 'copied' | 'failed';
-type PanelCopyEntry = { key: string; status: CopyStatus };
-type PanelCopyState = Record<JsonPanel, PanelCopyEntry>;
-
-const createIdleCopyState = (): PanelCopyState => ({
-  raw: { key: '', status: 'idle' },
-  snapshot: { key: '', status: 'idle' },
-});
-
-function clearPanelResetTimers(timers: Partial<Record<JsonPanel, number>>): void {
-  (Object.keys(timers) as JsonPanel[]).forEach((panel) => {
-    const timerId = timers[panel];
-    if (timerId !== undefined) {
-      window.clearTimeout(timerId);
-      delete timers[panel];
-    }
-  });
-}
-
-function serializeDetailValue(value: unknown): string {
-  if (value === undefined || value === null) {
-    return '';
-  }
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
-  }
-}
-
+import { type ReportDetailsProps, type JsonPanel, type CopyStatus, type PanelCopyState, createIdleCopyState, clearPanelResetTimers, serializeDetailValue } from './reportDetailsParts';
 /**
  * 透明度与追溯区组件 - 终端风格
  */
