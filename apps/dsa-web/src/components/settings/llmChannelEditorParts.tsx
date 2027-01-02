@@ -1819,3 +1819,36 @@ export function channelsAreEqual(left: ChannelConfig, right: ChannelConfig): boo
     && left.enabled === right.enabled
   );
 }
+
+export function buildInitialItemSourceByKey(items: LLMChannelEditorProps['items']): Map<string, boolean> {
+  const sourceByKey = new Map<string, boolean>();
+  for (const item of items) {
+    sourceByKey.set(item.key.toUpperCase(), item.rawValueExists !== false);
+  }
+  for (const [key, hasSource] of sourceByKey) {
+    if (hasSource) {
+      continue;
+    }
+    const match = CHANNEL_FIELD_KEY_PATTERN.exec(key);
+    if (!match) {
+      continue;
+    }
+    const channelName = match[1];
+    for (const channelKey of parseChannelFieldKeysFromName(channelName)) {
+      if (!sourceByKey.has(channelKey)) {
+        sourceByKey.set(channelKey, false);
+      }
+    }
+  }
+  return sourceByKey;
+}
+
+export function buildPresetOriginMap(list: ChannelConfig[]): Record<string, string> {
+  const origins: Record<string, string> = {};
+  for (const ch of list) {
+    if (isKnownProviderTemplate(ch.name)) {
+      origins[ch.id] = ch.name;
+    }
+  }
+  return origins;
+}

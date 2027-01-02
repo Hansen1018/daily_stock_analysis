@@ -7,7 +7,7 @@ import type { LLMApiSurface, LLMCapabilityCheck } from '../../types/systemConfig
 import { ApiErrorAlert, Badge, Button, InlineAlert, Select } from '../common';
 import { LLM_PROVIDER_TEMPLATES, getProviderTemplate, getProviderTemplateLabel, getProviderTemplateRegistration, isKnownProviderTemplate, matchesProviderDefaultBaseUrl, matchesProviderDefaultModels } from './llmProviderTemplates';
 import { LLM_CHANNEL_EDITOR_TEXT } from './llmChannelEditorText';
-import { CHANNEL_FIELD_KEY_PATTERN, isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, HelpLabel, parseChannelFieldKeysFromName, ChannelRow, splitModels, type RouteProvenance, buildRouteProvenanceMap, buildModelOptions, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, isRuntimeModelAvailable, hasCanonicalRouteAliasMismatch, sanitizeRuntimeConfigForSave, runtimeConfigsAreEqual, runtimeConfigChangedKeys, normalizeAgentPrimaryModel, parseRuntimeConfigFromItems, parseChannelsFromItems, buildFilteredChannelUpdateResult, buildChannelDraftItems, channelsAreEqual } from './llmChannelEditorParts';
+import { isHermesChannel, getRouteProvenance, shouldUseSavedHermesSecret, hasRuntimeOnlyMaskedHermesSecret, type ChannelConfig, type LocalValidationMessageKey, type SaveSuccessMessageKey, type ChannelTestState, type ChannelDiscoveryState, type ChannelCapabilityState, type RuntimeConfig, RUNTIME_FIELD_SOURCE_KEYS, type LLMChannelEditorProps, omitChannelStateKey, HelpLabel, ChannelRow, splitModels, type RouteProvenance, buildRouteProvenanceMap, buildModelOptions, getLlmTroubleshootingHint, buildLlmTestHint, buildLlmFailureText, summarizeCapabilityResults, getFirstCapabilityHint, isRuntimeModelAvailable, hasCanonicalRouteAliasMismatch, sanitizeRuntimeConfigForSave, runtimeConfigsAreEqual, runtimeConfigChangedKeys, normalizeAgentPrimaryModel, parseRuntimeConfigFromItems, parseChannelsFromItems, buildFilteredChannelUpdateResult, buildChannelDraftItems, channelsAreEqual, buildInitialItemSourceByKey, buildPresetOriginMap } from './llmChannelEditorParts';
 export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
   items,
   configVersion,
@@ -26,28 +26,7 @@ export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
 }) => {
   const { language } = useUiLanguage();
   const text = LLM_CHANNEL_EDITOR_TEXT[language];
-  const initialItemSourceByKey = useMemo(() => {
-    const sourceByKey = new Map<string, boolean>();
-    for (const item of items) {
-      sourceByKey.set(item.key.toUpperCase(), item.rawValueExists !== false);
-    }
-    for (const [key, hasSource] of sourceByKey) {
-      if (hasSource) {
-        continue;
-      }
-      const match = CHANNEL_FIELD_KEY_PATTERN.exec(key);
-      if (!match) {
-        continue;
-      }
-      const channelName = match[1];
-      for (const channelKey of parseChannelFieldKeysFromName(channelName)) {
-        if (!sourceByKey.has(channelKey)) {
-          sourceByKey.set(channelKey, false);
-        }
-      }
-    }
-    return sourceByKey;
-  }, [items]);
+  const initialItemSourceByKey = useMemo(() => buildInitialItemSourceByKey(items), [items]);
   const initialChannels = useMemo(
     () => parseChannelsFromItems(items, initialItemSourceByKey),
     [items, initialItemSourceByKey],
@@ -126,15 +105,6 @@ export const LLMChannelEditor: React.FC<LLMChannelEditorProps> = ({
   const discoveryRequestIdRef = useRef(0);
   const capabilityNonceRef = useRef<Record<string, number>>({});
   const capabilityRequestIdRef = useRef(0);
-  const buildPresetOriginMap = (list: ChannelConfig[]): Record<string, string> => {
-    const origins: Record<string, string> = {};
-    for (const ch of list) {
-      if (isKnownProviderTemplate(ch.name)) {
-        origins[ch.id] = ch.name;
-      }
-    }
-    return origins;
-  };
   const presetOriginByChannelIdRef = useRef<Record<string, string>>(buildPresetOriginMap(initialChannels));
 
   useEffect(() => {

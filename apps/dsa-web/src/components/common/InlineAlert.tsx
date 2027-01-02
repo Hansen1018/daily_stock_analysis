@@ -27,6 +27,7 @@ export const InlineAlert: React.FC<InlineAlertProps> = ({
 }) => {
   return (
     <div
+      data-slot="inline-alert"
       role="alert"
       className={cn('max-w-full overflow-hidden rounded-2xl border px-4 py-3 shadow-soft-card', variantStyles[variant], className)}
     >
