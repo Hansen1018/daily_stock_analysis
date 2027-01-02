@@ -26,6 +26,7 @@ export const ApiErrorAlert: React.FC<ApiErrorAlertProps> = ({
 
   return (
     <div
+      data-slot="api-error-alert"
       className={`rounded-xl border border-[hsl(var(--color-danger-alert-border)/0.3)] bg-[hsl(var(--color-danger-alert-bg)/0.1)] px-4 py-3 text-[hsl(var(--color-danger-alert-text))] ${className}`}
       role="alert"
     >

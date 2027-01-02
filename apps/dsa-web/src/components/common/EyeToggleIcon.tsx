@@ -11,6 +11,7 @@ export const EyeToggleIcon: React.FC<EyeToggleIconProps> = ({ visible, className
     // eye-slash: password currently visible, click to hide
     return (
       <svg
+        data-slot="eye-toggle-icon"
         className={className}
         fill="none"
         viewBox="0 0 24 24"
@@ -29,6 +30,7 @@ export const EyeToggleIcon: React.FC<EyeToggleIconProps> = ({ visible, className
   // eye: password currently hidden, click to show
   return (
     <svg
+      data-slot="eye-toggle-icon"
       className={className}
       fill="none"
       viewBox="0 0 24 24"
