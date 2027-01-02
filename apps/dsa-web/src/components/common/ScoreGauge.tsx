@@ -4,24 +4,21 @@ import { useTheme } from 'next-themes';
 import { getSentimentLabel, type ReportLanguage } from '../../types/analysis';
 import { cn } from '../../utils/cn';
 import { normalizeReportLanguage, getReportText } from '../../utils/reportLanguage';
+import {
+  getSentimentKey,
+  resolveGaugeVisualStyle,
+  SCORE_GAUGE_SIZE_CONFIG,
+  SENTIMENT_COLOR_CONFIG,
+  type ScoreGaugeSize,
+} from './scoreGaugeParts';
 
 interface ScoreGaugeProps {
   score: number;
-  size?: 'sm' | 'md' | 'lg';
+  size?: ScoreGaugeSize;
   showLabel?: boolean;
   className?: string;
   language?: ReportLanguage;
 }
-
-type SentimentKey = 'greed' | 'neutral' | 'fear';
-
-type GaugeVisualStyle = {
-  svgFilter?: string;
-  glowBlur: number;
-  glowOpacity: number;
-  glowStrokeExtra: number;
-  valueTextShadow?: string;
-};
 
 /**
  * Sentiment score gauge with an animated glowing ring.
@@ -80,14 +77,7 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   const text = getReportText(reportLanguage);
   const label = getSentimentLabel(score, reportLanguage);
 
-  // Size configuration for each gauge variant.
-  const sizeConfig = {
-    sm: { width: 100, stroke: 8, fontSize: 'text-2xl', labelSize: 'text-xs', gap: 6 },
-    md: { width: 140, stroke: 10, fontSize: 'text-4xl', labelSize: 'text-sm', gap: 8 },
-    lg: { width: 180, stroke: 12, fontSize: 'text-5xl', labelSize: 'text-base', gap: 10 },
-  };
-
-  const { width, stroke, fontSize, labelSize, gap } = sizeConfig[size];
+  const { width, stroke, fontSize, labelSize, gap } = SCORE_GAUGE_SIZE_CONFIG[size];
   const radius = (width - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -95,54 +85,10 @@ export const ScoreGauge: React.FC<ScoreGaugeProps> = ({
   const arcLength = circumference * 0.75;
   const progress = (animatedScore / 100) * arcLength;
 
-  // Sentiment colors - dynamically computed based on score thresholds.
-  // Light theme uses a restrained glow; dark theme keeps the stronger terminal-style glow.
-  const sentimentConfig = {
-    greed: {
-      color: '#00d4ff',       // Cyan
-      glowFilter: 'rgba(0, 212, 255, 0.66)',
-      lightColor: '#22d3ee',  // Lighter cyan
-      lightEndColor: '#0891b2', // Darker cyan
-    },
-    neutral: {
-      color: '#a855f7',       // Purple
-      glowFilter: 'rgba(168, 85, 247, 0.66)',
-      lightColor: '#c084fc',  // Lighter purple
-      lightEndColor: '#9333ea', // Darker purple
-    },
-    fear: {
-      color: '#ff4466',       // Red
-      glowFilter: 'rgba(255, 68, 102, 0.66)',
-      lightColor: '#fb7185',  // Lighter rose
-      lightEndColor: '#e11d48', // Darker rose
-    },
-  };
-
-  // Map score to sentiment key
-  const getSentimentKey = (s: number): SentimentKey => {
-    if (s >= 60) return 'greed';
-    if (s >= 40) return 'neutral';
-    return 'fear';
-  };
-
   const sentimentKey = getSentimentKey(animatedScore);
-  const colors = sentimentConfig[sentimentKey];
+  const colors = SENTIMENT_COLOR_CONFIG[sentimentKey];
   const uniqueId = `${sentimentKey}-${score}-${animatedScore.toFixed(0)}`;
-  const gaugeTheme: GaugeVisualStyle = isDark
-    ? {
-        svgFilter: `drop-shadow(0 0 12px ${colors.glowFilter})`,
-        glowBlur: 4,
-        glowOpacity: 0.3,
-        glowStrokeExtra: gap,
-        valueTextShadow: `0 0 30px ${colors.glowFilter}`,
-      }
-    : {
-        svgFilter: `drop-shadow(0 0 8px ${colors.glowFilter.replace('0.66', '0.28')})`,
-        glowBlur: 3.4,
-        glowOpacity: 0.26,
-        glowStrokeExtra: Math.max(3, gap * 0.55),
-        valueTextShadow: `0 0 16px ${colors.glowFilter.replace('0.66', '0.22')}`,
-      };
+  const gaugeTheme = resolveGaugeVisualStyle(isDark, colors.glowFilter, gap);
 
   return (
     <div className={cn('flex flex-col items-center', className)}>

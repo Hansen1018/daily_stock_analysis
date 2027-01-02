@@ -1,36 +1,45 @@
 import type React from 'react';
 import { useId } from 'react';
 import { cn } from '../../utils/cn';
+import { Checkbox as ShadcnCheckbox } from '../ui/checkbox';
 
-interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+interface CheckboxProps
+  extends Omit<React.ComponentProps<typeof ShadcnCheckbox>, 'onChange' | 'onCheckedChange'> {
   label?: string;
   containerClassName?: string;
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
+  onCheckedChange?: (checked: boolean | 'indeterminate') => void;
 }
 
 /**
- * 定制化的大尺寸勾选框组件
+ * Styled checkbox backed by the shadcn Checkbox primitive.
+ * Keeps the legacy native-input onChange signature for existing callers.
  */
 export const Checkbox: React.FC<CheckboxProps> = ({
   label,
   id,
   className = '',
   containerClassName = '',
+  onChange,
+  onCheckedChange,
   ...props
 }) => {
   const generatedId = useId();
   const checkboxId = id ?? generatedId;
 
+  const handleCheckedChange = (checked: boolean | 'indeterminate') => {
+    onCheckedChange?.(checked);
+    if (onChange) {
+      onChange({ target: { checked: checked === true } } as React.ChangeEvent<HTMLInputElement>);
+    }
+  };
+
   return (
     <div className={cn('flex items-center gap-3', containerClassName)}>
-      <input
+      <ShadcnCheckbox
         id={checkboxId}
-        type="checkbox"
-        className={cn(
-          'h-4 w-4 cursor-pointer rounded border border-border/70 bg-base text-cyan transition-all',
-          'focus:ring-2 focus:ring-cyan/20 focus:outline-none',
-          'disabled:cursor-not-allowed disabled:opacity-50',
-          className
-        )}
+        className={cn('cursor-pointer', className)}
+        onCheckedChange={handleCheckedChange}
         {...props}
       />
       {label && (
