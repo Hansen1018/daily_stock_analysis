@@ -1,231 +1,17 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing } from 'lucide-react';
 import { alertsApi } from '../api/alerts';
 import type { ParsedApiError } from '../api/error';
-import { createParsedApiError, getParsedApiError } from '../api/error';
-import { AlertRuleForm } from '../components/alerts/AlertRuleForm';
-import {
-  AlertRuleList,
-  type AlertRuleBusyAction,
-  type AlertRuleEnabledFilter,
-  type AlertTypeFilter,
-} from '../components/alerts/AlertRuleList';
-import { AlertTriggerHistory } from '../components/alerts/AlertTriggerHistory';
-import { ApiErrorAlert, AppPage, Card, EmptyState, InlineAlert, Loading, PageHeader } from '../components/common';
-import type {
-  AlertNotificationItem,
-  AlertRuleCreateRequest,
-  AlertRuleItem,
-  AlertRuleListResponse,
-  AlertRuleTargetResult,
-  AlertRuleTestResponse,
-  AlertTriggerItem,
-  AlertType,
-} from '../types/alerts';
-import { formatDateTime } from '../utils/format';
+import { getParsedApiError } from '../api/error';
+import { type AlertRuleBusyAction, type AlertRuleEnabledFilter, type AlertTypeFilter } from '../components/alerts/AlertRuleList';
+import { AppPage } from '../components/common';
+import type { AlertNotificationItem, AlertRuleCreateRequest, AlertRuleItem, AlertRuleListResponse, AlertRuleTestResponse, AlertTriggerItem } from '../types/alerts';
+import { PAGE_SIZE, enabledFilterToQuery, alertTypeFilterToQuery, type RuleTestFeedback, buildOutOfOrderTestFeedback } from './alerts/alertsPageUtils';
+import { AlertsPageHeader } from './alerts/AlertsPageHeader';
+import { AlertsPageRuleColumns } from './alerts/AlertsPageRuleColumns';
+import { AlertsPageTriggerHistory } from './alerts/AlertsPageTriggerHistory';
+import { AlertsPageNotifications } from './alerts/AlertsPageNotifications';
 
-const PAGE_SIZE = 20;
-
-function enabledFilterToQuery(value: AlertRuleEnabledFilter): boolean | undefined {
-  if (value === 'enabled') return true;
-  if (value === 'disabled') return false;
-  return undefined;
-}
-
-function alertTypeFilterToQuery(value: AlertTypeFilter): AlertType | undefined {
-  return value === 'all' ? undefined : value;
-}
-
-function testVariant(result: AlertRuleTestResponse): 'success' | 'warning' | 'danger' {
-  if (result.status === 'evaluation_error') return 'danger';
-  return result.triggered ? 'success' : 'warning';
-}
-
-type RuleTestFeedback =
-  | { kind: 'error'; error: ParsedApiError }
-  | { kind: 'warning'; title: string; message: string };
-
-function isFailedTarget(item: AlertRuleTargetResult): boolean {
-  return item.status === 'evaluation_error' || item.recordStatus === 'failed';
-}
-
-function isDegradedTarget(item: AlertRuleTargetResult): boolean {
-  return item.recordStatus === 'degraded' || (item.status as string) === 'degraded';
-}
-
-function isSkippedTarget(item: AlertRuleTargetResult): boolean {
-  return item.recordStatus === 'skipped' || (item.status as string) === 'skipped';
-}
-
-function formatTargetDiagnostics(items: AlertRuleTargetResult[]): string {
-  return items
-    .map((item) => `${item.displayTarget ?? item.target}: ${item.message || item.recordStatus || item.status}`)
-    .join('；');
-}
-
-function buildOutOfOrderTestFeedback(
-  rule: AlertRuleItem,
-  result: AlertRuleTestResponse,
-): RuleTestFeedback | null {
-  const targetResults = result.targetResults ?? [];
-  const failedTargets = targetResults.filter(isFailedTarget);
-  const degradedTargets = targetResults.filter(isDegradedTarget);
-  const skippedTargets = targetResults.filter(isSkippedTarget);
-  const isTruncated = result.evaluatedCount != null && result.evaluatedCount > targetResults.length;
-  const legacyFailedMatch =
-    result.failedCount == null && isTruncated
-      ? /\b([1-9]\d*)\s+failed\b/i.exec(result.message ?? '')
-      : null;
-  const failedCount = Math.max(
-    result.failedCount ?? (legacyFailedMatch ? Number(legacyFailedMatch[1]) : 0),
-    failedTargets.length,
-  );
-  const degradedCount = Math.max(result.degradedCount ?? 0, degradedTargets.length);
-  const skippedCount = Math.max(result.skippedCount ?? 0, skippedTargets.length);
-  const isMultiTarget = (result.evaluatedCount ?? targetResults.length) > 1;
-
-  if (result.status === 'evaluation_error') {
-    const failedDetails = isMultiTarget ? formatTargetDiagnostics(failedTargets) : '';
-    const hiddenFailedCount = isMultiTarget ? Math.max(0, failedCount - failedTargets.length) : 0;
-    const hiddenNote = hiddenFailedCount > 0
-      ? (failedTargets.length > 0
-        ? `另有 ${hiddenFailedCount} 个标的评估失败（超出展示上限未逐条列出）`
-        : `共 ${failedCount} 个标的评估失败（超出展示上限未逐条列出）`)
-      : '';
-    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('；');
-    return {
-      kind: 'error',
-      error: createParsedApiError({
-        title: `规则「${rule.name}」测试失败`,
-        message: combinedMessage || '规则测试评估失败',
-        rawMessage: combinedMessage || undefined,
-        category: 'unknown',
-      }),
-    };
-  }
-
-  if (failedCount > 0) {
-    const failedDetails = formatTargetDiagnostics(failedTargets);
-    const hiddenFailedCount = isMultiTarget ? Math.max(0, failedCount - failedTargets.length) : 0;
-    const hiddenNote = hiddenFailedCount > 0
-      ? (failedTargets.length > 0
-        ? `另有 ${hiddenFailedCount} 个标的评估失败（超出展示上限未逐条列出）`
-        : `共 ${failedCount} 个标的评估失败（超出展示上限未逐条列出）`)
-      : '';
-    const combinedMessage = [result.message, failedDetails, hiddenNote].filter(Boolean).join('；');
-    return {
-      kind: 'error',
-      error: createParsedApiError({
-        title: isMultiTarget ? `规则「${rule.name}」部分标的测试失败` : `规则「${rule.name}」测试失败`,
-        message: combinedMessage || failedDetails || '部分标的测试评估失败',
-        rawMessage: combinedMessage || undefined,
-        category: 'unknown',
-      }),
-    };
-  }
-
-  const topLevelStatus = result.status as string;
-  if (degradedCount > 0 || skippedCount > 0 || topLevelStatus === 'skipped' || topLevelStatus === 'degraded') {
-    const diagnosticTargets = [...degradedTargets, ...skippedTargets];
-    const totalDiagnosticCount = degradedCount + skippedCount;
-    if (!isMultiTarget) {
-      const baseMessage = result.message?.trim();
-      const singleTargetMessage = diagnosticTargets[0]?.message?.trim();
-      const messageParts: string[] = [];
-      if (baseMessage) {
-        messageParts.push(baseMessage);
-      }
-      if (singleTargetMessage && (!baseMessage || !baseMessage.includes(singleTargetMessage))) {
-        messageParts.push(singleTargetMessage);
-      }
-      const isDegradedOnly =
-        (degradedCount > 0 || topLevelStatus === 'degraded')
-        && skippedCount === 0
-        && topLevelStatus !== 'skipped';
-      const fallbackMessage = isDegradedOnly ? '规则测试数据降级，未完成评估' : '规则测试已跳过，未完成评估';
-      return {
-        kind: 'warning',
-        title: isDegradedOnly ? `规则「${rule.name}」测试数据降级` : `规则「${rule.name}」测试未评估`,
-        message: messageParts.join('；') || fallbackMessage,
-      };
-    }
-
-    const diagnosticDetails = formatTargetDiagnostics(diagnosticTargets);
-    const hiddenDiagnosticCount = Math.max(0, totalDiagnosticCount - diagnosticTargets.length);
-    const hiddenNote = hiddenDiagnosticCount > 0
-      ? (diagnosticTargets.length > 0
-        ? `另有 ${hiddenDiagnosticCount} 个标的降级或跳过（超出展示上限未逐条列出）`
-        : `共 ${totalDiagnosticCount} 个标的降级或跳过（超出展示上限未逐条列出）`)
-      : '';
-    const combinedMessage = [result.message, diagnosticDetails, hiddenNote].filter(Boolean).join('；');
-    return {
-      kind: 'warning',
-      title: `规则「${rule.name}」部分标的未完成评估`,
-      message: combinedMessage || diagnosticDetails || '部分标的未完成评估',
-    };
-  }
-
-  return null;
-}
-
-function renderTestResultMessage(result: AlertRuleTestResponse): React.ReactNode {
-  const targetResults = result.targetResults ?? [];
-  return (
-    <div className="space-y-2">
-      <div>
-        {result.message}
-        {' · 状态：'}
-        {result.status}
-        {' · 触发：'}
-        {result.triggered ? '是' : '否'}
-        {' · 观察值：'}
-        {result.observedValue == null ? '--' : String(result.observedValue)}
-      </div>
-      {result.evaluatedCount != null && result.evaluatedCount > 1 ? (
-        <div className="text-xs">
-          评估 {result.evaluatedCount} · 触发 {result.triggeredCount ?? 0} · 降级 {result.degradedCount ?? 0} · 跳过 {result.skippedCount ?? 0}
-          {result.failedCount != null ? ` · 失败 ${result.failedCount}` : ''}
-        </div>
-      ) : null}
-      {targetResults.length > 1 ? (
-        <div className="grid gap-1 text-xs">
-          {targetResults.slice(0, 20).map((item, index) => (
-            <div key={`${item.target}-${item.status}-${index}`} className="flex flex-wrap justify-between gap-2">
-              <span>{item.displayTarget ?? item.target}</span>
-              <span>
-                {item.status}
-                {item.recordStatus ? ` / ${item.recordStatus}` : ''}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-const notificationChannelLabel: Record<string, string> = {
-  __cooldown__: '业务冷却',
-  __cooldown_read_failed__: '冷却读取失败',
-  __noise_suppressed__: '通知降噪',
-  __no_channel__: '无可用渠道',
-  __dispatch__: '通知调度',
-  __context__: '会话渠道',
-};
-
-function formatNotificationChannel(channel: string): string {
-  return notificationChannelLabel[channel] ?? channel;
-}
-
-function formatNotificationStatus(notification: AlertNotificationItem): string {
-  if (notification.success) return '成功';
-  if (notification.errorCode === 'cooldown_active') return '冷却抑制';
-  if (notification.errorCode === 'cooldown_read_failed') return '冷却读取失败';
-  if (notification.errorCode === 'noise_suppressed') return '降噪抑制';
-  if (notification.errorCode === 'no_channel') return '无渠道';
-  return '失败';
-}
 
 const AlertsPage: React.FC = () => {
   useEffect(() => {
@@ -503,145 +289,50 @@ const AlertsPage: React.FC = () => {
 
   return (
     <AppPage className="space-y-5">
-      <PageHeader
-        eyebrow="Alert Center"
-        title="告警中心"
-        description="管理事件告警、日线技术指标、自选股、持仓/账户联动和大盘红绿灯规则，执行一次性测试，并查看后台评估任务记录的触发历史。"
+      <AlertsPageHeader
+        createError={createError}
+        createSuccess={createSuccess}
+        rulesError={rulesError}
+        ruleSources={ruleSources}
+        setCreateError={setCreateError}
+        setCreateSuccess={setCreateSuccess}
+        setRulesError={setRulesError}
+        setTestFeedback={setTestFeedback}
+        testFeedback={testFeedback}
       />
 
-      {createError ? <ApiErrorAlert error={createError} onDismiss={() => setCreateError(null)} /> : null}
-      {createSuccess ? (
-        <InlineAlert
-          title="创建成功"
-          message={createSuccess}
-          variant="success"
-          action={(
-            <button type="button" className="text-sm underline" onClick={() => setCreateSuccess(null)}>
-              关闭
-            </button>
-          )}
-        />
-      ) : null}
-      {rulesError ? <ApiErrorAlert error={rulesError} onDismiss={() => setRulesError(null)} /> : null}
-      {Object.entries(testFeedback).map(([ruleIdStr, feedback]) => {
-        const targetRuleId = Number(ruleIdStr);
-        const dismissFeedback = () => {
-          setTestFeedback((previous) => {
-            if (!(targetRuleId in previous)) return previous;
-            const next = { ...previous };
-            delete next[targetRuleId];
-            return next;
-          });
-        };
-        if (feedback.kind === 'warning') {
-          return (
-            <InlineAlert
-              key={`test-feedback-${ruleIdStr}`}
-              title={feedback.title}
-              message={feedback.message}
-              variant="warning"
-              action={(
-                <button type="button" className="text-sm underline" onClick={dismissFeedback}>
-                  关闭
-                </button>
-              )}
-            />
-          );
-        }
-        return (
-          <ApiErrorAlert
-            key={`test-feedback-${ruleIdStr}`}
-            error={feedback.error}
-            onDismiss={dismissFeedback}
-          />
-        );
-      })}
-      {!rulesError && ruleSources && ruleSources.legacyConfigured > 0 ? (
-        <InlineAlert
-          title="存在环境变量告警规则"
-          variant="warning"
-          message={`环境变量配置了 ${ruleSources.legacyConfigured} 条有效规则，按当前启用的页面规则去重后有 ${ruleSources.legacyEffective} 条可供后台轮询。此数量不受页面筛选影响，也不表示后台轮询已启动。页面仅管理数据库规则；删除或禁用页面规则不会停用环境规则。若需停用，请在部署配置中修改 AGENT_EVENT_ALERT_RULES_JSON 并重新加载配置。`}
-        />
-      ) : null}
+      <AlertsPageRuleColumns
+        alertTypeFilter={alertTypeFilter}
+        busyRules={busyRules}
+        createLoading={createLoading}
+        enabledFilter={enabledFilter}
+        handleCreateRule={handleCreateRule}
+        handleDeleteRule={handleDeleteRule}
+        handleTestRule={handleTestRule}
+        handleToggleEnabled={handleToggleEnabled}
+        rules={rules}
+        rulesLoading={rulesLoading}
+        rulesPage={rulesPage}
+        rulesTotal={rulesTotal}
+        setAlertTypeFilter={setAlertTypeFilter}
+        setEnabledFilter={setEnabledFilter}
+        setRulesPage={setRulesPage}
+        testResult={testResult}
+      />
 
-      <div className="grid items-stretch gap-5 xl:grid-cols-[380px_minmax(0,1fr)]">
-        <AlertRuleForm onSubmit={handleCreateRule} isSubmitting={createLoading} />
-        <div className="flex h-full min-h-0 flex-col gap-4">
-          <AlertRuleList
-            className="flex h-full min-h-0 flex-col"
-            rules={rules}
-            total={rulesTotal}
-            page={rulesPage}
-            pageSize={PAGE_SIZE}
-            isLoading={rulesLoading}
-            enabledFilter={enabledFilter}
-            alertTypeFilter={alertTypeFilter}
-            onEnabledFilterChange={(value) => {
-              setEnabledFilter(value);
-              setRulesPage(1);
-            }}
-            onAlertTypeFilterChange={(value) => {
-              setAlertTypeFilter(value);
-              setRulesPage(1);
-            }}
-            onPageChange={setRulesPage}
-            onToggleEnabled={(rule) => void handleToggleEnabled(rule)}
-            onDelete={(rule) => void handleDeleteRule(rule)}
-            onTest={(rule) => void handleTestRule(rule)}
-            busyRules={busyRules}
-          />
-          {testResult ? (
-            <InlineAlert
-              title="测试结果"
-              variant={testVariant(testResult.response)}
-              message={renderTestResultMessage(testResult.response)}
-            />
-          ) : null}
-        </div>
-      </div>
+      <AlertsPageTriggerHistory
+        setTriggersError={setTriggersError}
+        triggers={triggers}
+        triggersError={triggersError}
+        triggersLoading={triggersLoading}
+      />
 
-      {triggersError ? <ApiErrorAlert error={triggersError} onDismiss={() => setTriggersError(null)} /> : null}
-      <AlertTriggerHistory triggers={triggers} isLoading={triggersLoading} />
-
-      {notificationsError ? <ApiErrorAlert error={notificationsError} onDismiss={() => setNotificationsError(null)} /> : null}
-      <Card title="通知尝试记录" subtitle="通知结果" variant="bordered" padding="md">
-        {notificationsLoading ? <Loading label="正在加载通知尝试记录" /> : null}
-        {!notificationsLoading && notifications.length === 0 ? (
-          <EmptyState
-            icon={<BellRing className="h-6 w-6" />}
-            title="暂无通知尝试记录"
-            description="当前没有可展示的通知尝试明细；告警触发仍会按已配置通知渠道发送。"
-          />
-        ) : null}
-        {!notificationsLoading && notifications.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="border-b border-border/60 text-xs uppercase text-muted-text">
-                <tr>
-                  <th className="px-3 py-2 font-medium">渠道</th>
-                  <th className="px-3 py-2 font-medium">状态</th>
-                  <th className="px-3 py-2 font-medium">错误码</th>
-                  <th className="px-3 py-2 font-medium">耗时</th>
-                  <th className="px-3 py-2 font-medium">时间</th>
-                  <th className="px-3 py-2 font-medium">诊断</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/40">
-                {notifications.map((notification) => (
-                  <tr key={notification.id}>
-                    <td className="px-3 py-3">{formatNotificationChannel(notification.channel)}</td>
-                    <td className="px-3 py-3">{formatNotificationStatus(notification)}</td>
-                    <td className="px-3 py-3">{notification.errorCode ?? '--'}</td>
-                    <td className="px-3 py-3">{notification.latencyMs == null ? '--' : `${notification.latencyMs}ms`}</td>
-                    <td className="px-3 py-3">{formatDateTime(notification.createdAt)}</td>
-                    <td className="px-3 py-3">{notification.diagnostics ?? '--'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </Card>
+      <AlertsPageNotifications
+        notifications={notifications}
+        notificationsError={notificationsError}
+        notificationsLoading={notificationsLoading}
+        setNotificationsError={setNotificationsError}
+      />
     </AppPage>
   );
 };
