@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Clipboard, FileText, Gauge, Layers, ShieldAlert, TriangleAlert, Workflow } from 'lucide-react';
+import { BarChart3, Clipboard, FileText, ShieldAlert, TriangleAlert, Workflow } from 'lucide-react';
 import { historyApi } from '../../api/history';
 import { formatUiText, UI_TEXT } from '../../i18n/uiText';
 import { copyTextToClipboard } from '../../utils/clipboard';
@@ -10,7 +10,7 @@ import { Card } from '../common';
 import { Tooltip } from '../common/Tooltip';
 import { ReportMarkdownBody } from './ReportMarkdownBody';
 import { ShareImageButton } from './ShareImageButton';
-import { type MarketReviewReportViewProps, type CopyType, type CopyFeedback, type LoadedMarkdown, type LoadError, isMarketReviewPayload, stripTopHeading, splitMarketReviewSections, getPayloadSections, hasRankingRows, stripInvalidSavedRankingTables, getStructuredMarketData, formatMarketNumber, formatMarketCount, formatMarketAmount, formatMarketPercent, formatMarketHighLow, formatCatalystDirection, MARKET_REVIEW_TEXT, formatRankingChange } from './marketReviewReportViewParts';
+import { type MarketReviewReportViewProps, type CopyType, type CopyFeedback, type LoadedMarkdown, type LoadError, isMarketReviewPayload, stripTopHeading, splitMarketReviewSections, getPayloadSections, hasRankingRows, stripInvalidSavedRankingTables, getStructuredMarketData, formatMarketNumber, formatMarketCount, formatMarketAmount, formatMarketPercent, formatMarketHighLow, formatCatalystDirection, MARKET_REVIEW_TEXT, formatRankingChange, buildMarketReviewInsightCards } from './marketReviewReportViewParts';
 export const MarketReviewReportView: React.FC<MarketReviewReportViewProps> = ({
   report,
   recordId,
@@ -191,30 +191,10 @@ export const MarketReviewReportView: React.FC<MarketReviewReportViewProps> = ({
         ? text.copyFailed
         : text.copyPlainText;
 
-  const insightCards = useMemo(() => [
-    {
-      icon: FileText,
-      label: marketReviewText.reviewSummary,
-      value: summary?.analysisSummary || marketReviewText.noReviewSummary,
-    },
-    {
-      icon: Gauge,
-      label: text.marketSentiment,
-      value: summary?.sentimentScore !== undefined
-        ? `${summary.sentimentScore} / 100`
-        : marketReviewText.noSentimentScore,
-    },
-    {
-      icon: Layers,
-      label: marketReviewText.rotationAndFunds,
-      value: summary?.operationAdvice || marketReviewText.noRotationView,
-    },
-    {
-      icon: ShieldAlert,
-      label: marketReviewText.riskAndWatch,
-      value: summary?.trendPrediction || marketReviewText.noRiskWatch,
-    },
-  ], [marketReviewText, summary, text.marketSentiment]);
+  const insightCards = useMemo(
+    () => buildMarketReviewInsightCards(marketReviewText, text.marketSentiment, summary),
+    [marketReviewText, summary, text.marketSentiment],
+  );
 
   return (
     <div className={`animate-fade-in space-y-4 pb-8 ${className}`}>

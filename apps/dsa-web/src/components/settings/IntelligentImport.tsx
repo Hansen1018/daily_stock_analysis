@@ -7,13 +7,13 @@ import { Badge, Button, InlineAlert } from '../common';
 import { useUiLanguage } from '../../contexts/UiLanguageContext';
 import { parseStockListValue } from '../../utils/stockList';
 import {
-  IMG_EXT,
   IMG_MAX,
   FILE_MAX,
   TEXT_MAX,
   type IntelligentImportProps,
   type ItemWithChecked,
   getConfidenceMeta,
+  isImageImportFile,
   normalizeConfidence,
   mergeItems,
 } from './intelligentImportParts';
@@ -61,8 +61,7 @@ export const IntelligentImport: React.FC<IntelligentImportProps> = ({
 
   const handleImageFile = useCallback(
     async (file: File) => {
-      const ext = '.' + (file.name.split('.').pop() ?? '').toLowerCase();
-      if (!IMG_EXT.includes(ext)) {
+      if (!isImageImportFile(file.name)) {
         setError(t('settings.intelligentImportImageTypeError'));
         return;
       }
@@ -156,8 +155,7 @@ export const IntelligentImport: React.FC<IntelligentImportProps> = ({
       if (disabled || isLoading) return;
       const f = e.dataTransfer?.files?.[0];
       if (!f) return;
-      const ext = '.' + (f.name.split('.').pop() ?? '').toLowerCase();
-      if (IMG_EXT.includes(ext)) void handleImageFile(f);
+      if (isImageImportFile(f.name)) void handleImageFile(f);
       else void handleDataFile(f);
     },
     [disabled, isLoading, handleImageFile, handleDataFile],
