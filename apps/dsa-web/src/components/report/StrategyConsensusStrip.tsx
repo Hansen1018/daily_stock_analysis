@@ -1,29 +1,12 @@
 import type React from 'react';
 import { GitCompareArrows } from 'lucide-react';
-import type {
-  ReportLanguage,
-  StrategyConsensusLevel,
-  StrategyConsensusSummary,
-} from '../../types/analysis';
 import { getReportText, normalizeReportLanguage } from '../../utils/reportLanguage';
 import { Badge, Card } from '../common';
-
-interface StrategyConsensusStripProps {
-  /** Compact multi-strategy consensus projection from the report API (issue #2071). */
-  consensus?: StrategyConsensusSummary | null;
-  language?: ReportLanguage;
-}
-
-type BadgeVariant = NonNullable<React.ComponentProps<typeof Badge>['variant']>;
-
-const CONSENSUS_LEVEL_BADGE: Record<StrategyConsensusLevel, BadgeVariant> = {
-  high: 'success',
-  medium: 'info',
-  low: 'warning',
-  insufficient: 'default',
-  unknown: 'default',
-};
-
+import {
+  type StrategyConsensusStripProps,
+  type BadgeVariant,
+  CONSENSUS_LEVEL_BADGE,
+} from './strategyConsensusStripParts';
 /**
  * 一行极简多策略共识摘要条（issue #2071）。
  *

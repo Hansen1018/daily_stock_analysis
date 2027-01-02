@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '../../utils/cn';
+import { Badge as ShadcnBadge } from '../ui/badge';
 
 type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'history';
 
@@ -45,7 +46,8 @@ export const Badge: React.FC<BadgeProps> = ({
   const sizeStyles = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm';
 
   return (
-    <span
+    <ShadcnBadge
+      variant="outline"
       {...rest}
       style={style}
       className={cn(
@@ -57,6 +59,6 @@ export const Badge: React.FC<BadgeProps> = ({
       )}
     >
       {children}
-    </span>
+    </ShadcnBadge>
   );
 };
